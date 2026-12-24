@@ -71,6 +71,9 @@ PlasmaExtras.Representation {
     Layout.preferredWidth: Kirigami.Units.gridUnit * 22
     Layout.minimumHeight: preferredBodyHeight
     Layout.preferredHeight: preferredBodyHeight
+    // Plasma restores an older, larger popup size unless the maximum rules it out.
+    Layout.maximumWidth: Layout.preferredWidth
+    Layout.maximumHeight: preferredBodyHeight
     implicitWidth: Layout.preferredWidth
     implicitHeight: Layout.preferredHeight
     Accessible.name: i18n("KLyric details")
