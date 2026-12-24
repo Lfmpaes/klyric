@@ -1,18 +1,18 @@
 # Current development state
 
 - Target release: `v0.2.0`, which contains the unreleased `v0.1.1` work.
-- Status: implementation complete, live validation partly done.
+- Status: implementation complete, live validation almost complete.
 - Publication gate: do not tag or publish without explicit authorization.
 
 ## Next action
 
 Validated on Cider 4.1.0 and Plasma 6.8.4: installation, token prompt, line
-timing, pause, seek, track change, bridge restart, and minimized playback.
+timing, pause, seek, track change, bridge restart while playing and paused,
+songs without lyrics, minimized playback, and long-line scrolling in the real
+panel.
 
-Still to check on the desktop: the installed build with the paused-restart and
-no-lyrics fixes, the widget inside the real panel after Plasma reloads it, a
-real click on the popup, and saving settings. Scenarios are in `docs/testing.md`.
-Use "Love To Be Loved" by The Warning & Carin Leon.
+Still to check on the desktop: opening the popup with a click and saving
+settings. Then the release needs authorization.
 
 ## Relevant documentation
 
