@@ -11,6 +11,7 @@ import {
   verifyBridgeHealth,
 } from "../scripts/local-installation";
 import { downloadLatestRelease } from "../scripts/release-download";
+import { checkEnvironment } from "../scripts/verify-environment";
 
 const VERSION = (await Bun.file("package.json").json()).version as string;
 
@@ -86,6 +87,21 @@ test("management CLI reports invalid commands without a stack trace", async () =
   expect(stderr).toContain("Unknown command: nope");
   expect(stderr).toContain("klyric update");
   expect(stderr).not.toContain("at main");
+});
+
+test("environment checks honor the supplied executable search path", () => {
+  const checks = checkEnvironment({
+    PATH: `/tmp/klyric-missing-path-${crypto.randomUUID()}`,
+    XDG_CURRENT_DESKTOP: "KDE",
+  });
+
+  expect(
+    checks
+      .filter((check) =>
+        ["kpackagetool6", "systemctl", "unzip"].includes(check.name),
+      )
+      .every((check) => !check.passed),
+  ).toBe(true);
 });
 
 test(

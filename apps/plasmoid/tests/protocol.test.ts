@@ -300,7 +300,9 @@ test("the Plasma runtime wires settings and translations through supported conte
   expect(configGeneralQml).toContain("property bool cfg_showNextLineDefault");
   expect(configGeneralQml).toContain("property bool cfg_showMusicIcon");
   expect(configGeneralQml).toContain("Flickable {");
-  expect(configGeneralQml).toContain("flickableDirection: Flickable.VerticalFlick");
+  expect(configGeneralQml).toContain(
+    "flickableDirection: Flickable.VerticalFlick",
+  );
   expect(configGeneralQml).not.toContain("ScrollView {");
   expect(configGeneralQml).not.toContain("WheelHandler {");
   expect(configGeneralQml).not.toContain("property string title");
