@@ -20,6 +20,8 @@ Item {
     property int weight: Font.Normal
     /** Time until the next line, or 0 when unknown. */
     property int availableMs: 0
+    /** Identifies the line, because two lines in a row can share their text. */
+    property int lineStartMs: -1
 
     readonly property bool rightToLeft: /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(text)
     // Text.implicitWidth can shrink once a line is elided, so measure apart.
@@ -53,6 +55,9 @@ Item {
         }
         startPan()
     }
+    // Timing can settle after the text, so restart once all bindings are done.
+    onLineStartMsChanged: Qt.callLater(startPan)
+    onAvailableMsChanged: Qt.callLater(startPan)
     onPanningChanged: startPan()
     onWidthChanged: startPan()
     Component.onCompleted: {

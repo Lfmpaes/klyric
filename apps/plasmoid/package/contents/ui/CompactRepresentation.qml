@@ -15,6 +15,7 @@ Item {
     property bool showConnectionBadge: false
     property bool scrollLongLines: true
     property int lineDurationMs: 0
+    property int lineStartMs: -1
     property int maximumWidth: 360
     property int minimumWidth: 100
     property int visibleLines: 1
@@ -94,6 +95,7 @@ Item {
                 animated: compact.animationsEnabled && Kirigami.Units.longDuration > 1
                 scrollLongLines: compact.scrollLongLines
                 availableMs: compact.lineDurationMs
+                lineStartMs: compact.lineStartMs
                 maximumLines: Math.max(1, Math.min(2, compact.visibleLines))
                 horizontalAlignment: compact.textAlignment
                 pixelSize: compact.textPixelSize

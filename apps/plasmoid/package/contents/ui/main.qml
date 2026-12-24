@@ -40,6 +40,8 @@ PlasmoidItem {
     }
 
     readonly property string artworkSource: Formatting.artworkSource(lyricState, configuration, 256)
+    readonly property int lineStartMs: lyricState && lyricState.currentLine && lyricState.currentLine.startTimeMs !== undefined
+        ? lyricState.currentLine.startTimeMs : -1
     readonly property int lineDurationMs: {
         var current = lyricState ? lyricState.currentLine : null
         var next = lyricState ? lyricState.nextLine : null
@@ -167,6 +169,7 @@ PlasmoidItem {
         paused: root.lyricState !== null && root.lyricState.playbackStatus === "paused"
         scrollLongLines: root.configuration.scrollLongLines
         lineDurationMs: root.lineDurationMs
+        lineStartMs: root.lineStartMs
         showConnectionBadge: root.configuration.showConnectionStatus || root.configuration.showConnectionBadge
         maximumWidth: root.configuration.maximumWidth
         minimumWidth: root.configuration.minimumWidth
