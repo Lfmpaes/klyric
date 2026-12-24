@@ -128,9 +128,12 @@ function state(value) {
     var currentLine = line(value.currentLine)
     var previousLine = line(value.previousLine)
     var nextLine = line(value.nextLine)
-    if (parsedTrack === undefined || currentLine === undefined || previousLine === undefined || nextLine === undefined)
+    var secondPreviousLine = value.secondPreviousLine === undefined ? null : line(value.secondPreviousLine)
+    var secondNextLine = value.secondNextLine === undefined ? null : line(value.secondNextLine)
+    if (parsedTrack === undefined || currentLine === undefined || previousLine === undefined || nextLine === undefined
+            || secondPreviousLine === undefined || secondNextLine === undefined)
         return null
-    if (value.lyricsKind === "unavailable" && (value.hasLyrics || currentLine || previousLine || nextLine))
+    if (value.lyricsKind === "unavailable" && (value.hasLyrics || currentLine || previousLine || nextLine || secondPreviousLine || secondNextLine))
         return null
     var result = {
         protocolVersion: PROTOCOL_VERSION, sequence: value.sequence, sessionId: sessionId,
@@ -138,6 +141,10 @@ function state(value) {
         lyricsKind: value.lyricsKind, sourceKind: value.sourceKind, currentLine: currentLine,
         previousLine: previousLine, nextLine: nextLine, hasLyrics: value.hasLyrics, stale: value.stale
     }
+    if (secondPreviousLine !== null)
+        result.secondPreviousLine = secondPreviousLine
+    if (secondNextLine !== null)
+        result.secondNextLine = secondNextLine
     if (value.positionMs !== undefined) {
         if (!isSafeNonNegativeInteger(value.positionMs))
             return null

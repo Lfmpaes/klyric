@@ -102,6 +102,21 @@ test("the QML protocol helper accepts optional Cider lyric state fields and lega
   ).toBeNull();
 });
 
+test("the QML protocol helper reads optional outer lines", () => {
+  const protocol = loadProtocolLibrary();
+  const parse = (extra: Record<string, unknown>) =>
+    protocol.parseServerMessage(
+      JSON.stringify({
+        type: "state",
+        payload: { ...validStateFixture, ...extra },
+      }),
+    );
+  expect(parse({ secondNextLine: { text: "Outer" } })?.payload).toMatchObject({
+    secondNextLine: { text: "Outer" },
+  });
+  expect(parse({ secondNextLine: 1 })).toBeNull();
+});
+
 test("the QML protocol helper rejects malformed messages and identifies incompatible bridges", () => {
   const protocol = loadProtocolLibrary();
   const invalidTrack = {

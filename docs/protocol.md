@@ -27,6 +27,9 @@ source kind, and optional adjacent lines. `track` is `null` or a flat object wit
 optional identity and display fields. Lyric lines are `null` or flat objects
 with text, optional timing and index data, and an optional instrumental marker.
 
+Optional `secondPreviousLine` and `secondNextLine` carry the lines two steps away
+from the current one. They are absent when there is no such line.
+
 Optional `trackHasLyrics` and `lyricsPanelOpen` booleans expose Cider availability
 without breaking legacy protocol-v1 payloads. Receivers must continue to handle
 the fields being absent.

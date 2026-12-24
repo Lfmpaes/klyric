@@ -9,7 +9,7 @@ This release makes KLyric work with Cider 4 and redesigns the widget.
 - KLyric asks for the bridge token inside Cider when it is missing or rejected.
 - New panel layout with album artwork, sliding line changes, and scrolling from
   start to end for lines that do not fit.
-- New popup with the song, the previous, current, and next lines, and progress.
+- New compact popup with the song, five lyric lines, and progress.
 - Reorganized widget settings.
 - Opening the popup no longer clears the current line.
 - `klyric update` can install a version newer than itself.

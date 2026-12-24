@@ -226,6 +226,10 @@ export class PluginStateMachine {
       hasLyrics,
       stale: this.lineStale,
     };
+    const secondPrevious = neighbor(lines, currentIndex, -2);
+    const secondNext = neighbor(lines, currentIndex, 2);
+    if (secondPrevious !== null) state.secondPreviousLine = secondPrevious;
+    if (secondNext !== null) state.secondNextLine = secondNext;
     if (this.playback.trackHasLyrics !== undefined)
       state.trackHasLyrics = this.playback.trackHasLyrics;
     if (this.playback.lyricsPanelOpen !== undefined)
@@ -239,10 +243,11 @@ export class PluginStateMachine {
 function neighbor(
   lines: readonly RawLyricLine[],
   index: number | null,
-  offset: -1 | 1,
+  offset: -2 | -1 | 1 | 2,
 ) {
   // Before the first timed line there is still a line to look forward to.
-  if (index === null) return offset === 1 ? toLine(lines[0] ?? null) : null;
+  if (index === null)
+    return offset > 0 ? toLine(lines[offset - 1] ?? null) : null;
   return toLine(lines[index + offset] ?? null);
 }
 

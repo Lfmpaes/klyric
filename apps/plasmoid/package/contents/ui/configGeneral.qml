@@ -179,12 +179,12 @@ KCM.SimpleKCM {
             CheckBox {
                 id: showPreviousLine
                 Kirigami.FormData.label: i18n("Also show:")
-                text: i18n("Previous line")
+                text: i18n("Previous lines")
             }
 
             CheckBox {
                 id: showNextLine
-                text: i18n("Next line")
+                text: i18n("Next lines")
             }
 
             Kirigami.Separator {

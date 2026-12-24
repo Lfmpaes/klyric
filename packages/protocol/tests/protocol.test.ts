@@ -51,6 +51,27 @@ describe("KLyric state validation", () => {
     }
   });
 
+  test("accepts optional outer lines and rejects them without lyrics", () => {
+    const state = cloneFixture();
+    state.secondPreviousLine = { text: " Outer before " };
+    state.secondNextLine = null;
+    const parsed = parseKLyricState(state, validationOptions);
+    expect(parsed.secondPreviousLine).toEqual({ text: "Outer before" });
+    expect(parsed).not.toHaveProperty("secondNextLine");
+
+    state.secondNextLine = { text: 1 };
+    expectValidationFailure(() => parseKLyricState(state, validationOptions));
+    Object.assign(state, {
+      lyricsKind: "unavailable",
+      hasLyrics: false,
+      currentLine: null,
+      previousLine: null,
+      nextLine: null,
+      secondNextLine: null,
+    });
+    expectValidationFailure(() => parseKLyricState(state, validationOptions));
+  });
+
   test("accepts optional Cider lyric availability and panel fields", () => {
     const parsed = parseKLyricState(validStateFixture, validationOptions);
     expect(parsed.trackHasLyrics).toBe(true);

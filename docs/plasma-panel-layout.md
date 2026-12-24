@@ -18,8 +18,9 @@
 ## Full-text access
 
 When panel text is elided, expose the complete current line in the popup or tooltip
-where applicable. The popup must size to the enabled previous/current/next rows
-without reserving blank space for disabled or missing rows.
+where applicable. The popup shows up to two lines before and after the
+current one. Its height follows the enabled rows and stays the same while a song
+plays, without reserving space for disabled rows.
 
 ## Validation
 
@@ -28,7 +29,7 @@ Layout changes require `qmllint` plus validation in a real Plasma 6 panel;
 
 1. short and long lines in a horizontal panel;
 2. configured width bounds and left, center, and right alignment;
-3. popup layouts for one, two, and three lyric rows;
+3. popup layouts for one, three, and five lyric rows;
 4. tooltip access to full text;
 5. icon-only and text-enabled vertical behavior;
 6. relevant scaling, theme, and RTL cases.

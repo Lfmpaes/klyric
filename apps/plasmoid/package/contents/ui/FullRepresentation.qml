@@ -29,10 +29,48 @@ PlasmaExtras.Representation {
     readonly property int durationMs: track && track.durationMs ? track.durationMs : 0
     property int positionMs: 0
 
+    readonly property int baseSize: Kirigami.Theme.defaultFont.pixelSize
+    readonly property int margin: Math.round(Kirigami.Units.largeSpacing * 1.5)
+    readonly property bool hasLyrics: lyricState !== null && lyricState.hasLyrics
+    readonly property int neighborRows: (showPreviousLine ? 2 : 0) + (showNextLine ? 2 : 0)
+    // Fits two rows, or three at the smaller size, so the popup keeps its size during a song.
+    readonly property real currentLineRoom: currentMetrics.height * 2 + Kirigami.Units.largeSpacing * 1.5
+    readonly property real lyricsHeight: hasLyrics
+        ? Math.ceil(currentLineRoom + neighborRows * (neighborMetrics.height + stage.spacing))
+        : Kirigami.Units.gridUnit * 6
+    readonly property real preferredBodyHeight: Math.ceil(lyricsHeight + margin * 2
+        + (songRow.visible ? songRow.implicitHeight + content.spacing : 0)
+        + (progressRow.visible ? progressRow.implicitHeight + content.spacing : 0))
+
+    FontMetrics {
+        id: currentMetrics
+        font.family: Kirigami.Theme.defaultFont.family
+        font.pixelSize: Math.round(popup.baseSize * 1.5)
+        font.weight: Font.Bold
+    }
+
+    FontMetrics {
+        id: neighborMetrics
+        font.family: Kirigami.Theme.defaultFont.family
+        font.pixelSize: Math.round(popup.baseSize * 1.15)
+    }
+
+    component NeighborLine: PlasmaComponents.Label {
+        property var line: null
+        property bool shown: true
+        Layout.fillWidth: true
+        visible: shown && text.length > 0
+        text: line ? line.text : ""
+        textFormat: Text.PlainText
+        font.pixelSize: neighborMetrics.font.pixelSize
+        elide: Text.ElideRight
+        maximumLineCount: 1
+    }
+
     Layout.minimumWidth: Kirigami.Units.gridUnit * 16
     Layout.preferredWidth: Kirigami.Units.gridUnit * 22
-    Layout.minimumHeight: Kirigami.Units.gridUnit * 13
-    Layout.preferredHeight: Kirigami.Units.gridUnit * 17
+    Layout.minimumHeight: preferredBodyHeight
+    Layout.preferredHeight: preferredBodyHeight
     implicitWidth: Layout.preferredWidth
     implicitHeight: Layout.preferredHeight
     Accessible.name: i18n("KLyric details")
@@ -104,11 +142,13 @@ PlasmaExtras.Representation {
     }
 
     ColumnLayout {
+        id: content
         anchors.fill: parent
-        anchors.margins: Kirigami.Units.largeSpacing * 2
+        anchors.margins: popup.margin
         spacing: Kirigami.Units.largeSpacing
 
         RowLayout {
+            id: songRow
             Layout.fillWidth: true
             visible: popup.hasTrack
             spacing: Kirigami.Units.largeSpacing
@@ -116,8 +156,8 @@ PlasmaExtras.Representation {
             Artwork {
                 source: popup.artworkSource
                 dimmed: !popup.playing
-                Layout.preferredWidth: Kirigami.Units.gridUnit * 3
-                Layout.preferredHeight: Kirigami.Units.gridUnit * 3
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 2.5
+                Layout.preferredHeight: Kirigami.Units.gridUnit * 2.5
             }
 
             ColumnLayout {
@@ -126,7 +166,7 @@ PlasmaExtras.Representation {
 
                 Kirigami.Heading {
                     Layout.fillWidth: true
-                    level: 4
+                    level: 2
                     text: popup.track ? popup.track.title || "" : ""
                     textFormat: Text.PlainText
                     font.weight: Font.DemiBold
@@ -138,6 +178,7 @@ PlasmaExtras.Representation {
                     Layout.fillWidth: true
                     text: popup.track ? popup.track.artist || "" : ""
                     textFormat: Text.PlainText
+                    font.pixelSize: neighborMetrics.font.pixelSize
                     opacity: 0.75
                     elide: Text.ElideRight
                     maximumLineCount: 1
@@ -162,19 +203,23 @@ PlasmaExtras.Representation {
             ColumnLayout {
                 id: stage
                 property real shift: 0
+                // A very long current line takes the room of the outer lines.
+                readonly property bool crowded: currentLine.implicitHeight > popup.currentLineRoom
                 width: parent.width
                 y: (parent.height - height) / 2 + shift
                 visible: popup.displayIsLyric
-                spacing: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing * 1.5
 
-                PlasmaComponents.Label {
-                    Layout.fillWidth: true
-                    visible: popup.showPreviousLine && text.length > 0
-                    text: popup.lyricState && popup.lyricState.previousLine ? popup.lyricState.previousLine.text : ""
-                    textFormat: Text.PlainText
-                    opacity: 0.5
-                    elide: Text.ElideRight
-                    maximumLineCount: 1
+                NeighborLine {
+                    line: popup.lyricState ? popup.lyricState.secondPreviousLine : null
+                    shown: popup.showPreviousLine && !stage.crowded
+                    opacity: 0.35
+                }
+
+                NeighborLine {
+                    line: popup.lyricState ? popup.lyricState.previousLine : null
+                    shown: popup.showPreviousLine
+                    opacity: 0.6
                 }
 
                 PlasmaComponents.Label {
@@ -183,7 +228,7 @@ PlasmaExtras.Representation {
                     text: popup.displayText
                     textFormat: Text.PlainText
                     // Very long lines step down in size instead of losing words.
-                    font.pixelSize: Math.round(Kirigami.Theme.defaultFont.pixelSize * (text.length > 160 ? 1 : text.length > 80 ? 1.2 : 1.5))
+                    font.pixelSize: Math.round(popup.baseSize * (text.length > 160 ? 1.05 : text.length > 80 ? 1.15 : 1.5))
                     font.weight: Font.Bold
                     elide: Text.ElideRight
                     maximumLineCount: 6
@@ -196,15 +241,16 @@ PlasmaExtras.Representation {
                     }
                 }
 
-                PlasmaComponents.Label {
-                    Layout.fillWidth: true
-                    visible: popup.showNextLine && text.length > 0
-                    text: popup.lyricState && popup.lyricState.nextLine ? popup.lyricState.nextLine.text : ""
-                    textFormat: Text.PlainText
-                    opacity: 0.5
-                    elide: Text.ElideRight
-                    maximumLineCount: 2
-                    wrapMode: Text.Wrap
+                NeighborLine {
+                    line: popup.lyricState ? popup.lyricState.nextLine : null
+                    shown: popup.showNextLine
+                    opacity: 0.6
+                }
+
+                NeighborLine {
+                    line: popup.lyricState ? popup.lyricState.secondNextLine : null
+                    shown: popup.showNextLine && !stage.crowded
+                    opacity: 0.35
                 }
 
                 ParallelAnimation {
@@ -229,13 +275,14 @@ PlasmaExtras.Representation {
         }
 
         RowLayout {
+            id: progressRow
             Layout.fillWidth: true
             visible: popup.hasTrack && popup.durationMs > 0
             spacing: Kirigami.Units.largeSpacing
 
             PlasmaComponents.Label {
                 text: Formatting.timeText(popup.positionMs)
-                font: Kirigami.Theme.smallFont
+                font.pixelSize: Math.round(popup.baseSize * 0.95)
                 opacity: 0.7
             }
 
@@ -249,7 +296,7 @@ PlasmaExtras.Representation {
 
             PlasmaComponents.Label {
                 text: Formatting.timeText(popup.durationMs)
-                font: Kirigami.Theme.smallFont
+                font.pixelSize: Math.round(popup.baseSize * 0.95)
                 opacity: 0.7
             }
         }

@@ -326,6 +326,8 @@ describe("Cider 4 host", () => {
       currentLine: { text: "Fixture & two" },
       previousLine: { text: "Fixture one" },
       nextLine: { text: "♪" },
+      secondPreviousLine: { text: "♪" },
+      secondNextLine: { text: "Fixture three" },
     });
     expect(states.at(-1)).not.toHaveProperty("lyricsPanelOpen");
 
