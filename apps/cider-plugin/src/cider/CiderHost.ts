@@ -24,6 +24,8 @@ export interface CiderLyricsHost {
   request?(path: string): Promise<unknown>;
 }
 
+const MAX_STORE_LAG_MS = 1_500;
+
 export function findPlayerStore(root: unknown): CiderPlayerStore | undefined {
   const system = read(root, "__PLUGINSYS__");
   const store = read(read(system, "Stores"), "appleMusicStore");
@@ -50,6 +52,13 @@ export function findLyricsHost(root: unknown): CiderLyricsHost | undefined {
     : host;
 }
 
+/** True when complete lyrics can be read without rendered lyric markup. */
+export function hasHostLyrics(root: unknown): boolean {
+  return (
+    findPlayerStore(root) !== undefined && findLyricsHost(root) !== undefined
+  );
+}
+
 export function nowPlayingItem(
   store: CiderPlayerStore,
 ): CiderMediaItem | undefined {
@@ -58,10 +67,15 @@ export function nowPlayingItem(
 }
 
 export function storePositionMs(store: CiderPlayerStore): number | undefined {
-  const seconds = read(store, "currentTime");
-  return typeof seconds === "number" && Number.isFinite(seconds) && seconds >= 0
-    ? Math.round(seconds * 1_000)
-    : undefined;
+  const reported = secondsToMs(read(store, "currentTime"));
+  const audio = secondsToMs(read(read(store, "audioElement"), "currentTime"));
+  if (audio === undefined) return reported;
+  // The store updates about once per second and the audio element is exact.
+  // A large difference means the element belongs to another crossfading song.
+  return reported === undefined ||
+    Math.abs(audio - reported) <= MAX_STORE_LAG_MS
+    ? audio
+    : reported;
 }
 
 export function storeIsPlaying(store: CiderPlayerStore): boolean {
@@ -69,6 +83,12 @@ export function storeIsPlaying(store: CiderPlayerStore): boolean {
   if (state === "playing") return true;
   if (state === "paused" || state === "stopped") return false;
   return read(store, "isPlaying") === true;
+}
+
+function secondsToMs(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? Math.round(value * 1_000)
+    : undefined;
 }
 
 /** Reads one host property without letting a throwing getter escape. */

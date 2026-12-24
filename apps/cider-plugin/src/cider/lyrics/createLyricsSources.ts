@@ -1,5 +1,5 @@
 import type { SourcePreference } from "../../settings/PluginSettings";
-import { findLyricsHost, findPlayerStore } from "../CiderHost";
+import { findLyricsHost, findPlayerStore, hasHostLyrics } from "../CiderHost";
 import { DomLyricsSource } from "./DomLyricsSource";
 import { HostTimelineProvider } from "./HostTimelineProvider";
 import { InternalStoreLyricsSource } from "./InternalStoreLyricsSource";
@@ -25,7 +25,9 @@ export function createLyricsSources(
   ];
   const timeline = findTimelineProvider(root);
   if (timeline !== undefined) sources.push(new TimelineLyricsSource(timeline));
-  sources.push(new DomLyricsSource(documentRoot));
+  // Cider 4 keeps an empty, hidden lyric container and marks no active line,
+  // so its markup would only shadow the retry of a failed lyric lookup.
+  if (!hasHostLyrics(root)) sources.push(new DomLyricsSource(documentRoot));
   return preference === "auto"
     ? sources
     : sources.filter((source) => source.kind === preference);

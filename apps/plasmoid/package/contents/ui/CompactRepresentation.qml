@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
-import org.kde.plasma.components as PlasmaComponents
 
 Item {
     id: compact
@@ -9,9 +8,13 @@ Item {
     property string displayText: ""
     property string tooltipText: ""
     property string connectionState: "disconnected"
+    property string artworkSource: ""
     property bool showText: true
     property bool displayIsLyric: false
+    property bool paused: false
     property bool showConnectionBadge: false
+    property bool scrollLongLines: true
+    property int lineDurationMs: 0
     property int maximumWidth: 360
     property int minimumWidth: 100
     property int visibleLines: 1
@@ -22,150 +25,89 @@ Item {
     property bool verticalPanel: false
     property var plasmoidItem: null
 
-    readonly property bool iconVisible: true
+    readonly property int thickness: verticalPanel ? width : height
+    readonly property int coverSize: Math.max(Kirigami.Units.iconSizes.small,
+                                              Math.min(Kirigami.Units.iconSizes.large, thickness - Kirigami.Units.smallSpacing * 2))
     readonly property int iconOnlyWidth: Kirigami.Units.iconSizes.smallMedium + Kirigami.Units.smallSpacing * 2
+    readonly property int iconOnlyLength: verticalPanel ? coverSize + Kirigami.Units.smallSpacing * 2 : iconOnlyWidth
     readonly property int effectiveMaximumWidth: Math.max(Kirigami.Units.gridUnit * 8, maximumWidth)
     readonly property int effectiveMinimumWidth: Math.min(effectiveMaximumWidth, Math.max(iconOnlyWidth, minimumWidth))
-    readonly property int preferredPanelWidth: showText ? effectiveMaximumWidth : iconOnlyWidth
-    readonly property int preferredPanelLength: showText ? effectiveMaximumWidth : iconOnlyWidth
+    readonly property int preferredPanelLength: showText ? effectiveMaximumWidth : iconOnlyLength
+    readonly property int textPixelSize: Math.max(1, Kirigami.Theme.defaultFont.pixelSize + fontSizeAdjustment)
+    readonly property int textWeight: fontWeight === "bold" ? Font.Bold : fontWeight === "medium" ? Font.Medium : Font.Normal
+    readonly property int textAlignment: alignment === "center" ? Text.AlignHCenter : alignment === "right" ? Text.AlignRight : Text.AlignLeft
 
     // Plasma panel containments size compact representations through Qt Quick
     // Layout hints. Relying only on implicitWidth allows the applet to collapse
     // to an icon-sized square before the lyric label receives usable width.
-    implicitWidth: verticalPanel ? iconOnlyWidth : preferredPanelWidth
-    implicitHeight: verticalPanel ? preferredPanelLength : Math.max(Kirigami.Units.iconSizes.smallMedium + Kirigami.Units.smallSpacing,
-                                                                    lyricLabel.implicitHeight + Kirigami.Units.smallSpacing * 2)
+    implicitWidth: verticalPanel ? iconOnlyWidth : preferredPanelLength
+    implicitHeight: verticalPanel ? preferredPanelLength : iconOnlyWidth
     Layout.minimumWidth: verticalPanel ? iconOnlyWidth : (showText ? effectiveMinimumWidth : iconOnlyWidth)
-    Layout.preferredWidth: verticalPanel ? iconOnlyWidth : preferredPanelWidth
-    Layout.maximumWidth: verticalPanel ? iconOnlyWidth : (showText ? effectiveMaximumWidth : iconOnlyWidth)
-    Layout.minimumHeight: verticalPanel ? (showText ? effectiveMinimumWidth : iconOnlyWidth) : implicitHeight
+    Layout.preferredWidth: verticalPanel ? iconOnlyWidth : preferredPanelLength
+    Layout.maximumWidth: verticalPanel ? Number.POSITIVE_INFINITY : preferredPanelLength
+    Layout.minimumHeight: verticalPanel ? (showText ? effectiveMinimumWidth : iconOnlyLength) : 0
     Layout.preferredHeight: verticalPanel ? preferredPanelLength : implicitHeight
-    Layout.maximumHeight: verticalPanel ? (showText ? effectiveMaximumWidth : iconOnlyWidth) : implicitHeight
+    Layout.maximumHeight: verticalPanel ? preferredPanelLength : Number.POSITIVE_INFINITY
     Layout.fillHeight: !verticalPanel
+    Layout.fillWidth: verticalPanel
     clip: true
+
+    Accessible.role: Accessible.Button
+    Accessible.name: displayText
+    Accessible.description: tooltipText
 
     MouseArea {
         anchors.fill: parent
         onClicked: compact.plasmoidItem.expanded = !compact.plasmoidItem.expanded
     }
 
-    Accessible.name: displayText
-    Accessible.description: tooltipText
-
-    onDisplayTextChanged: {
-        if (animationsEnabled && visible)
-            textTransition.restart()
-    }
-
-    SequentialAnimation {
-        id: textTransition
-        NumberAnimation {
-            target: lyricLabel
-            property: "opacity"
-            to: 0.55
-            duration: Kirigami.Units.shortDuration
-        }
-        NumberAnimation {
-            target: lyricLabel
-            property: "opacity"
-            to: 1
-            duration: Kirigami.Units.shortDuration
-        }
-    }
-
-    RowLayout {
-        id: row
-        visible: !compact.verticalPanel
-        anchors.fill: parent
-        anchors.margins: Kirigami.Units.smallSpacing
-        spacing: Kirigami.Units.smallSpacing
-        layoutDirection: compact.alignment === "right" ? Qt.RightToLeft : Qt.application.layoutDirection
-
-        Kirigami.Icon {
-            visible: compact.iconVisible
-            source: "view-media-lyrics"
-            Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
-            Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
-            Layout.alignment: Qt.AlignVCenter | (compact.alignment === "right" ? Qt.AlignRight : compact.alignment === "center" ? Qt.AlignHCenter : Qt.AlignLeft)
-        }
-
-        PlasmaComponents.Label {
-            id: lyricLabel
-            visible: compact.showText
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
-            Layout.alignment: Qt.AlignVCenter
-            text: compact.displayText
-            textFormat: Text.PlainText
-            elide: Text.ElideRight
-            maximumLineCount: Math.max(1, Math.min(2, compact.visibleLines))
-            wrapMode: maximumLineCount > 1 ? Text.Wrap : Text.NoWrap
-            verticalAlignment: Text.AlignVCenter
-            horizontalAlignment: compact.alignment === "center" ? Text.AlignHCenter : compact.alignment === "right" ? Text.AlignRight : Text.AlignLeft
-            font.pixelSize: Math.max(1, Kirigami.Theme.defaultFont.pixelSize + compact.fontSizeAdjustment)
-            fontSizeMode: Text.VerticalFit
-            minimumPixelSize: 1
-            font.weight: compact.fontWeight === "bold" ? Font.Bold : compact.fontWeight === "medium" ? Font.Medium : Font.Normal
-            font.italic: !compact.displayIsLyric
-            Accessible.name: compact.displayText
-        }
-
-        Rectangle {
-            id: connectionBadge
-            visible: compact.showConnectionBadge
-            Layout.preferredWidth: Kirigami.Units.smallSpacing
-            Layout.preferredHeight: Kirigami.Units.smallSpacing
-            Layout.alignment: Qt.AlignVCenter
-            radius: width / 2
-            color: compact.connectionState === "connected" ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.negativeTextColor
-            Accessible.name: compact.connectionState === "connected" ? i18n("Bridge connected") : i18n("Bridge disconnected")
-        }
-    }
-
+    // The vertical layout is the horizontal one, turned to read upwards.
     Item {
-        id: verticalContent
-        visible: compact.verticalPanel
-        anchors.fill: parent
-        anchors.margins: Kirigami.Units.smallSpacing
+        id: strip
+        anchors.centerIn: parent
+        width: compact.verticalPanel ? compact.height : compact.width
+        height: compact.verticalPanel ? compact.width : compact.height
+        rotation: compact.verticalPanel && compact.showText ? -90 : 0
 
-        Kirigami.Icon {
-            id: verticalIcon
-            visible: compact.iconVisible
-            source: "view-media-lyrics"
-            width: Kirigami.Units.iconSizes.smallMedium
-            height: Kirigami.Units.iconSizes.smallMedium
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.top
-        }
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: compact.showText ? Kirigami.Units.smallSpacing : 0
+            anchors.rightMargin: compact.showText ? Kirigami.Units.smallSpacing : 0
+            spacing: Kirigami.Units.smallSpacing * 2
+            layoutDirection: compact.alignment === "right" ? Qt.RightToLeft : Qt.application.layoutDirection
 
-        Item {
-            id: verticalTextViewport
-            visible: compact.showText
-            anchors.top: verticalIcon.visible ? verticalIcon.bottom : parent.top
-            anchors.topMargin: verticalIcon.visible ? Kirigami.Units.smallSpacing : 0
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            anchors.right: parent.right
-            clip: true
+            Artwork {
+                source: compact.artworkSource
+                dimmed: compact.paused
+                Layout.preferredWidth: compact.coverSize
+                Layout.preferredHeight: compact.coverSize
+                Layout.alignment: Qt.AlignCenter
+            }
 
-            PlasmaComponents.Label {
-                width: verticalTextViewport.height
-                height: verticalTextViewport.width
-                anchors.centerIn: parent
-                rotation: -90
+            LyricText {
+                visible: compact.showText
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.minimumWidth: 0
                 text: compact.displayText
-                textFormat: Text.PlainText
-                elide: Text.ElideRight
-                maximumLineCount: 1
-                wrapMode: Text.NoWrap
-                verticalAlignment: Text.AlignVCenter
-                horizontalAlignment: compact.alignment === "center" ? Text.AlignHCenter : compact.alignment === "right" ? Text.AlignRight : Text.AlignLeft
-                font.pixelSize: Math.max(1, Kirigami.Theme.defaultFont.pixelSize + compact.fontSizeAdjustment)
-                fontSizeMode: Text.VerticalFit
-                minimumPixelSize: 1
-                font.weight: compact.fontWeight === "bold" ? Font.Bold : compact.fontWeight === "medium" ? Font.Medium : Font.Normal
-                font.italic: !compact.displayIsLyric
-                Accessible.name: compact.displayText
+                emphasized: compact.displayIsLyric && !compact.paused
+                animated: compact.animationsEnabled && Kirigami.Units.longDuration > 1
+                scrollLongLines: compact.scrollLongLines && !compact.paused
+                availableMs: compact.lineDurationMs
+                maximumLines: Math.max(1, Math.min(2, compact.visibleLines))
+                horizontalAlignment: compact.textAlignment
+                pixelSize: compact.textPixelSize
+                weight: compact.textWeight
+            }
+
+            Rectangle {
+                visible: compact.showConnectionBadge
+                Layout.preferredWidth: Kirigami.Units.smallSpacing
+                Layout.preferredHeight: Kirigami.Units.smallSpacing
+                Layout.alignment: Qt.AlignVCenter
+                radius: width / 2
+                color: compact.connectionState === "connected" ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.negativeTextColor
+                Accessible.name: compact.connectionState === "connected" ? i18n("Bridge connected") : i18n("Bridge disconnected")
             }
         }
     }

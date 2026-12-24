@@ -12,7 +12,8 @@ const RELEASE_VERSION = (
 export interface LocalPaths {
   readonly binHome: string;
   readonly bridge: string;
-  readonly ciderPlugin: string;
+  /** Current Cider first, then the profile Cider 3 used. */
+  readonly ciderPlugins: readonly [string, ...string[]];
   readonly cli: string;
   readonly configHome: string;
   readonly dataHome: string;
@@ -26,14 +27,19 @@ export function localPaths(environment = process.env): LocalPaths {
   const configHome = environment.XDG_CONFIG_HOME ?? join(home, ".config");
   const dataHome = environment.XDG_DATA_HOME ?? join(home, ".local", "share");
   const binHome = environment.XDG_BIN_HOME ?? join(home, ".local", "bin");
-  const ciderHome =
-    environment.KLYRIC_CIDER_PLUGIN_HOME ??
-    join(configHome, "sh.cider.genten", "plugins");
+  const customCiderHome = environment.KLYRIC_CIDER_PLUGIN_HOME;
+  const ciderPlugins: [string, ...string[]] =
+    customCiderHome === undefined
+      ? [
+          join(configHome, "cider", "plugins", PLASMOID_ID),
+          join(configHome, "sh.cider.genten", "plugins", PLASMOID_ID),
+        ]
+      : [join(customCiderHome, PLASMOID_ID)];
   const managedRoot = join(dataHome, "klyric", "installer");
   return {
     binHome,
     bridge: join(binHome, "klyric-bridge"),
-    ciderPlugin: join(ciderHome, PLASMOID_ID),
+    ciderPlugins,
     cli: join(binHome, "klyric"),
     configHome,
     dataHome,
@@ -142,7 +148,12 @@ export async function installLocal(options: InstallOptions): Promise<void> {
   await Promise.all([
     backup(paths.bridge, join(backupRoot, "klyric-bridge")),
     backup(paths.service, join(backupRoot, "klyric-bridge.service")),
-    backup(paths.ciderPlugin, join(backupRoot, "cider-plugin")),
+    ...paths.ciderPlugins.map((path, index) =>
+      backup(
+        path,
+        join(backupRoot, index === 0 ? "cider-plugin" : "cider-3-plugin"),
+      ),
+    ),
     backup(paths.plasmoid, join(backupRoot, "plasmoid")),
   ]);
 
@@ -174,19 +185,23 @@ export async function installLocal(options: InstallOptions): Promise<void> {
   ).replace("%h/.local/bin/klyric-bridge", paths.bridge);
   await mkdir(join(paths.configHome, "systemd", "user"), { recursive: true });
   await Bun.write(paths.service, unit);
-  await rm(paths.ciderPlugin, { force: true, recursive: true });
-  await mkdir(paths.ciderPlugin, { recursive: true });
-  await run(
-    [
-      "unzip",
-      "-q",
-      "-o",
-      join(options.source, `klyric-cider-plugin-${version}.zip`),
-      "-d",
-      paths.ciderPlugin,
-    ],
-    { cwd: options.source },
-  );
+  for (const [index, ciderPlugin] of paths.ciderPlugins.entries()) {
+    // Only refresh an older Cider profile that already has the plugin.
+    if (index > 0 && !(await exists(ciderPlugin))) continue;
+    await rm(ciderPlugin, { force: true, recursive: true });
+    await mkdir(ciderPlugin, { recursive: true });
+    await run(
+      [
+        "unzip",
+        "-q",
+        "-o",
+        join(options.source, `klyric-cider-plugin-${version}.zip`),
+        "-d",
+        ciderPlugin,
+      ],
+      { cwd: options.source },
+    );
+  }
   await run([
     "kpackagetool6",
     "--type",
@@ -209,7 +224,7 @@ export async function installLocal(options: InstallOptions): Promise<void> {
     throw new Error("Could not generate or confirm the publisher token.");
   }
   console.info(
-    "KLyric is installed. Configure Cider with the bridge token, then add the widget from the Plasma panel menu.",
+    "KLyric is installed. Restart Cider, enable KLyric in its plugin settings, and paste the token from `klyric-bridge token show` when asked. Then add the widget from the Plasma panel menu.",
   );
 }
 
@@ -248,7 +263,8 @@ export async function uninstallLocal(purge: boolean): Promise<void> {
     PLASMOID_ID,
   ]);
   await rm(paths.bridge, { force: true });
-  await rm(paths.ciderPlugin, { force: true, recursive: true });
+  for (const ciderPlugin of paths.ciderPlugins)
+    await rm(ciderPlugin, { force: true, recursive: true });
   await rm(paths.cli, { force: true });
   await rm(paths.managedRoot, { force: true, recursive: true });
   if (purge)

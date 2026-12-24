@@ -1,33 +1,32 @@
-# KLyric v0.1.1
+# KLyric v0.2.0
 
-KLyric displays Cider's active synchronized lyric line in a KDE Plasma 6 panel
-widget. This update streamlines installation and improves the widget's playback
-states, tooltip, icon layout, and lyric popup.
+This release makes KLyric work with Cider 4 and redesigns the widget.
 
 ## Highlights
 
-- Loopback-only, token-authenticated publishing from the Cider plugin.
-- Plasma 6 panel and popup representations with settings for text, icon, and
-  layout behavior.
-- Automatic recovery across bridge, Plasma, plugin, suspend/resume, and
-  full-session restart scenarios.
-- Local installation, upgrade, uninstall, and `--purge` workflows.
-- One-command latest-release installation with checksum verification.
-- An installed `klyric` command for updates, removal, version, and help.
-- A compact, configurable one-to-three-line lyric popup.
-- Clear italic states for no song, closed Lyrics panel, stopped Cider, and
-  unavailable bridge, plus an ellipsis between synchronized lines.
-- An always-visible alignment-aware music icon and track/artist tooltip.
+- Cider 4 support. Lyrics no longer need Cider's Lyrics view to be open.
+- The installer uses Cider 4's plugin folder.
+- KLyric asks for the bridge token inside Cider when it is missing or rejected.
+- New panel layout with album artwork, sliding line changes, and scrolling for
+  lines that do not fit.
+- New popup with the song, the previous, current, and next lines, and progress.
+- Reorganized widget settings.
+- Opening the popup no longer clears the current line.
+- `klyric update` can install a version newer than itself.
 
-## Compatibility and limitations
+## Upgrade notes
 
-- Verified with Cider 3.1.8-1 and Plasma 6.7.2 on Wayland.
-- Cider's Lyrics view must remain open for live DOM lyric extraction. Cider
-  minimization continues to work while that view remains open.
-- The bridge is intentionally local-only and requires Bun 1.3.14 or later.
+- Upgrade from v0.1.x with the install command in `README.md`. The `klyric update`
+  command of those versions cannot install a newer release.
+- Enable KLyric again in Cider's plugin settings after moving to Cider 4.
+- The widget loads cover art from Apple's image CDN. **Show album artwork** turns
+  this off.
 
-See `README.md` and `docs/installation.md` in the source repository for
-installation, troubleshooting, privacy, and full compatibility details.
+## Limitations
+
+- KLyric reads undocumented Cider interfaces, so a Cider update can break it.
+- Cider 3.1.8 still requires an open Lyrics view.
+- The bridge is local-only, and the installer requires Bun 1.3.14 or later.
 
 ## Integrity and license
 

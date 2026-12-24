@@ -2,20 +2,22 @@
 
 ## Supported environment
 
-KLyric is currently validated with Cider 3.1.8-1, KDE Plasma 6.7.2 on Wayland,
-and Bun 1.3.14. Other Plasma 6 and Cider versions may work but require explicit
+KLyric v0.2.0 targets Cider 4.1.0 and was rendered in a Plasma 6.6.4 panel. The
+v0.1 line was validated with Cider 3.1.8-1, KDE Plasma 6.7.2 on Wayland, and Bun
+1.3.14. Other Plasma 6 and Cider versions may work but require explicit
 compatibility validation.
 
 ## Compatibility matrix
 
 | Environment | Status | Limitation |
 |---|---|---|
-| Cider 3.1.8-1 stable | Supported | Keep the Lyrics view open for DOM extraction. |
+| Cider 4.1.0 | Interfaces inspected, end-to-end run pending | Undocumented interfaces can change. |
+| Cider 3.1.8-1 stable | Supported in v0.1 | Keep the Lyrics view open for DOM extraction. |
 | Current Cider preview | Not tested | Revalidate extraction before claiming support. |
 | Plasma 6.7.2 Wayland | Supported | Horizontal and vertical panels have runtime coverage. |
 | Other Plasma 6 versions or X11 | Not tested | Run focused widget and session checks. |
 
-Cider minimization is supported while its Lyrics view remains open. Closing the
+On Cider 3, minimization is supported while its Lyrics view remains open. Closing the
 view removes the only proven synchronized-line source in Cider 3.1.8.
 
 ## Automated validation

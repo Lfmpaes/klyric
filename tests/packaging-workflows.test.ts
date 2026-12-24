@@ -7,6 +7,7 @@ import {
   localPaths,
   parseInstallOptions,
   parseUninstallOptions,
+  releaseVersion,
   uninstallLocal,
   verifyBridgeHealth,
 } from "../scripts/local-installation";
@@ -56,8 +57,23 @@ test("installer resolves XDG destinations without touching user settings", () =>
   expect(paths.cli).toBe("/tmp/bin/klyric");
   expect(paths.managedRoot).toBe("/tmp/data/klyric/installer");
   expect(paths.service).toBe("/tmp/config/systemd/user/klyric-bridge.service");
-  expect(paths.ciderPlugin).toBe("/tmp/cider/plugins/dev.luizpaes.klyric");
+  expect(paths.ciderPlugins).toEqual([
+    "/tmp/cider/plugins/dev.luizpaes.klyric",
+  ]);
+  expect(localPaths({ HOME: "/home/tester" }).ciderPlugins).toEqual([
+    "/home/tester/.config/cider/plugins/dev.luizpaes.klyric",
+    "/home/tester/.config/sh.cider.genten/plugins/dev.luizpaes.klyric",
+  ]);
   expect(paths.plasmoid).toBe("/tmp/data/plasma/plasmoids/dev.luizpaes.klyric");
+});
+
+test("installer takes artifact versions from the target release", async () => {
+  const source = join("/tmp", `klyric-version-test-${crypto.randomUUID()}`);
+  await mkdir(source, { recursive: true });
+  await Bun.write(join(source, "package.json"), '{"version":"9.8.7"}');
+  expect(await releaseVersion(source)).toBe("9.8.7");
+  await Bun.write(join(source, "package.json"), '{"version":"../9.8.7"}');
+  expect(releaseVersion(source)).rejects.toThrow("package.json");
 });
 
 test("installer accepts explicit artifact sources and uninstall accepts only purge", () => {
@@ -144,7 +160,7 @@ test(
           ).exists(),
         ).toBe(true);
         expect(
-          await Bun.file(join(paths.ciderPlugin, "plugin.js")).exists(),
+          await Bun.file(join(paths.ciderPlugins[0], "plugin.js")).exists(),
         ).toBe(true);
         const tokenPath = join(paths.configHome, "klyric", "publisher-token");
         expect(await Bun.file(tokenPath).exists()).toBe(true);

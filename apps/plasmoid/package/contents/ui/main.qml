@@ -11,6 +11,7 @@ PlasmoidItem {
     property string connectionState: "disconnected"
     property var lyricState: null
     property var displayResult: ({ text: "", isLyric: false })
+    property var displayStatus: ({ icon: "", title: "", explanation: "" })
     property string displayText: displayResult.text
     property bool protocolCompatible: true
     property int reconnectAttempt: 0
@@ -27,7 +28,7 @@ PlasmoidItem {
     // injected into this root context in a real panel containment.
     readonly property var configuration: Plasmoid.configuration
 
-    readonly property string bridgeUrl: "ws://" + configuration.bridgeHost + ":" + configuration.bridgePort + "/v1/events"
+    readonly property string bridgeUrl: "ws://" + (configuration.bridgeHost.indexOf(":") >= 0 ? "[" + configuration.bridgeHost + "]" : configuration.bridgeHost) + ":" + configuration.bridgePort + "/v1/events"
     readonly property bool verticalPanel: Plasmoid.formFactor === PlasmaCore.Types.Vertical
     readonly property bool shouldHide: (configuration.hideWhenStopped && lyricState && lyricState.playbackStatus === "stopped")
                               || (configuration.hideWhenUnavailable && connectionState !== "connected")
@@ -35,6 +36,16 @@ PlasmoidItem {
 
     function updateDisplayText() {
         displayResult = Formatting.displayResult(lyricState, configuration, connectionState, ciderConnected)
+        displayStatus = Formatting.status(lyricState, configuration, connectionState, ciderConnected)
+    }
+
+    readonly property string artworkSource: Formatting.artworkSource(lyricState, configuration, 256)
+    readonly property int lineDurationMs: {
+        var current = lyricState ? lyricState.currentLine : null
+        var next = lyricState ? lyricState.nextLine : null
+        if (!current || current.startTimeMs === undefined || !next || next.startTimeMs === undefined)
+            return 0
+        return Math.max(0, next.startTimeMs - current.startTimeMs)
     }
 
     function clearObservedState() {
@@ -53,7 +64,7 @@ PlasmoidItem {
             type: "hello",
             protocolVersion: Protocol.PROTOCOL_VERSION,
             client: "plasmoid",
-            clientVersion: "0.1.1"
+            clientVersion: "0.2.0"
         }))
     }
 
@@ -100,7 +111,6 @@ PlasmoidItem {
             updateDisplayText()
             return
         }
-        lastMessageAt = Date.now()
         if (message.type === "hello") {
             helloReceived = true
             bridgeVersion = message.bridgeVersion
@@ -114,6 +124,7 @@ PlasmoidItem {
         }
         if (message.type === "state") {
             ciderConnected = true
+            lastMessageAt = Date.now()
             if (message.payload.playbackStatus === "stopped" && configuration.clearDelayMs > 0
                     && lyricState !== null && lyricState.playbackStatus !== "stopped") {
                 pendingStoppedState = message.payload
@@ -152,6 +163,10 @@ PlasmoidItem {
         connectionState: root.connectionState
         showText: root.showTextInCompact
         displayIsLyric: root.displayResult.isLyric
+        artworkSource: root.artworkSource
+        paused: root.lyricState !== null && root.lyricState.playbackStatus === "paused"
+        scrollLongLines: root.configuration.scrollLongLines
+        lineDurationMs: root.lineDurationMs
         showConnectionBadge: root.configuration.showConnectionStatus || root.configuration.showConnectionBadge
         maximumWidth: root.configuration.maximumWidth
         minimumWidth: root.configuration.minimumWidth
@@ -168,9 +183,10 @@ PlasmoidItem {
     fullRepresentation: FullRepresentation {
         lyricState: root.lyricState
         displayText: root.displayText
-        connectionState: root.connectionState
-        bridgeError: root.bridgeError
-        bridgeVersion: root.bridgeVersion
+        artworkSource: root.artworkSource
+        status: root.displayStatus
+        showBackdrop: root.configuration.showBackdrop
+        animationsEnabled: root.configuration.animationsEnabled
         lastMessageAt: root.lastMessageAt
         showPreviousLine: root.configuration.showPreviousLine
         showNextLine: root.configuration.showNextLine
@@ -246,6 +262,10 @@ PlasmoidItem {
 
     Connections {
         target: configuration
+        function onShowTrackFallbackChanged() { root.updateDisplayText() }
+        function onPausedBehaviorChanged() { root.updateDisplayText() }
+        function onNoLyricsTextChanged() { root.updateDisplayText() }
+        function onInstrumentalTextChanged() { root.updateDisplayText() }
         function onBridgeHostChanged() { root.connectToBridge() }
         function onBridgePortChanged() { root.connectToBridge() }
         function onReconnectEnabledChanged() {
@@ -257,7 +277,9 @@ PlasmoidItem {
     Connections {
         target: Qt.application
         function onStateChanged() {
-            if (Qt.application.state === Qt.ApplicationActive)
+            // Opening the popup also activates the application. A healthy socket
+            // must survive that, or the current lyric would vanish.
+            if (Qt.application.state === Qt.ApplicationActive && root.connectionState === "disconnected")
                 root.connectToBridge()
         }
     }

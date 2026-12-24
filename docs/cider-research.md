@@ -1,5 +1,28 @@
 # Cider lyric extraction research
 
+## Cider 4
+
+Inspected on Cider 4.1.0 (Electron 45.5) with the Lyrics view closed.
+
+- Cider 4 removed MusicKit.js, so `globalThis.MusicKit` no longer exists.
+- `__PLUGINSYS__.Stores.appleMusicStore` holds playback: `state` and `isPlaying`,
+  `currentTime` in seconds, `nowPlayingItem`, and `audioElement`. `$subscribe`
+  fires about once per second and on pause and seek. `currentTime` can lag the
+  audio element by up to 0.8 s, so the audio element is the preferred clock.
+- `CiderApp.lyrics.getLyrics({ id, type })` returns the complete song as an array
+  of `{ start, end, text, words, empty, isDuet, isBackground, ... }` in seconds.
+- `CiderApp.v3("/v1/catalog/$STOREFRONT/songs/{id}/lyrics")` returns TTML at
+  `data.data[0].attributes.ttml` and serves as the fallback.
+- Lines can overlap (duets and background vocals). KLyric ignores background
+  lines and shows the line that started last.
+- `.lyric-view-content` still exists but is hidden and empty. The rendered lines
+  are `.clp-line` elements without a marker for the active one, so the DOM
+  adapter is not used on Cider 4.
+- Plugins load from `~/.config/cider/plugins`, not `~/.config/sh.cider.genten`.
+
+`HostTimelineProvider` implements this source. The rest of this document
+describes Cider 3.1.8.
+
 ## Result
 
 Live research tested Cider 3.1.8 on Linux with an authenticated Apple Music session.

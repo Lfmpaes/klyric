@@ -6,7 +6,7 @@ files or add a widget to a Plasma panel automatically.
 ## Requirements
 
 - Linux with KDE Plasma 6 and user systemd
-- Cider 2.5 or newer
+- Cider 4 (Cider 3.1.8 still works while its Lyrics view is open)
 - Bun 1.3.14 or newer
 - `curl`, `sha256sum`, `tar`, `unzip`, and `kpackagetool6`
 
@@ -24,8 +24,7 @@ Install the latest GitHub Release:
 curl -fsSL https://raw.githubusercontent.com/Lfmpaes/klyric/main/install.sh | bash
 ```
 
-This release-facing command becomes available after the v0.1.1 installer is on
-`main` and matching release assets are published. The bootstrap then queries the
+The bootstrap then queries the
 latest release, downloads the versioned archive and `SHA256SUMS`, verifies the
 archive checksum, and runs the bundled installer.
 A repeat installation upgrades managed components and preserves KLyric settings,
@@ -42,7 +41,13 @@ Defaults follow the XDG base directories:
 | systemd user unit | `~/.config/systemd/user/klyric-bridge.service` | `XDG_CONFIG_HOME` |
 | Managed CLI runtime and backups | `~/.local/share/klyric/` | `XDG_DATA_HOME` |
 | Plasma widget | `~/.local/share/plasma/plasmoids/dev.luizpaes.klyric/` | `XDG_DATA_HOME` |
-| Cider plugin | `~/.config/sh.cider.genten/plugins/dev.luizpaes.klyric/` | `KLYRIC_CIDER_PLUGIN_HOME` |
+| Cider plugin | `~/.config/cider/plugins/dev.luizpaes.klyric/` | `KLYRIC_CIDER_PLUGIN_HOME` |
+
+Cider 3 used `~/.config/sh.cider.genten/plugins/`. The installer refreshes a copy
+that already exists there and `uninstall` removes both.
+
+The `klyric update` command of v0.1.x cannot install a newer version. Upgrade
+from it with the install command above.
 
 ## First use and token handling
 
@@ -53,13 +58,14 @@ Defaults follow the XDG base directories:
    ~/.local/bin/klyric-bridge token show
    ```
 
-3. Enter the token in the KLyric plugin settings.
-4. Open a synchronized track and Cider's **Lyrics** view.
+3. Paste the token when KLyric asks for it in Cider.
+4. Play a track with synchronized lyrics.
 5. Add the KLyric widget through Plasma panel edit mode.
 
 The token authorizes state writes to the loopback bridge. Do not paste it into
 issues, logs, screenshots, or support requests. Rotate it with
-`klyric-bridge token rotate` if exposure is suspected, then update the plugin setting.
+`klyric-bridge token rotate` if exposure is suspected, then restart Cider. KLyric asks
+for the new token once the bridge rejects the old one.
 
 ## Management command
 
@@ -99,7 +105,6 @@ running, the plugin is enabled, and its token matches the bridge token.
 
 ## Compatibility limitations
 
-KLyric is validated with Cider 3.1.8-1 and Plasma 6.7.2 on Wayland. Cider 3.1.8
-exposes the proven DOM lyric source only while its Lyrics view is open. Cider may
-be minimized, but closing the Lyrics view stops synchronized-line extraction.
-See [runtime testing and compatibility](testing.md) for release-critical scenarios.
+KLyric reads undocumented Cider interfaces, so a Cider update can break it. On
+Cider 4 the Lyrics view can stay closed. Cider 3.1.8 exposes lyrics only while
+its Lyrics view is open. See [runtime testing and compatibility](testing.md).

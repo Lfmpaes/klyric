@@ -11,7 +11,8 @@ only the current state in memory, and the widget renders it in your panel.
 ## Features
 
 - Active synchronized lyrics in a compact Plasma panel widget.
-- Configurable one-to-three-line popup and alignment-aware icon layout.
+- Album artwork, smooth line changes, and scrolling for lines that do not fit.
+- A popup with the previous, current, and next lines and the song progress.
 - Clear playback, lyric-availability, Cider, and bridge states.
 - Recovery across Cider, bridge, Plasma, and session restarts.
 - Authenticated loopback-only communication with no lyric persistence.
@@ -21,12 +22,12 @@ only the current state in memory, and the widget renders it in your panel.
 ## Requirements
 
 - Linux with KDE Plasma 6
-- Cider 2.5 or newer
+- Cider 4 (Cider 3.1.8 still works while its Lyrics view is open)
 - Bun 1.3.14 or newer
 - `curl`, `sha256sum`, `tar`, `unzip`, `kpackagetool6`, and user systemd
 
-KLyric is validated with Cider 3.1.8-1 and Plasma 6.7.2 on Wayland. Cider's
-Lyrics view must currently remain open for live synchronized lyric extraction.
+On Cider 4, lyrics keep updating with Cider's Lyrics view closed. See
+[testing](docs/testing.md) for the validated versions.
 
 ## Installation
 
@@ -36,8 +37,7 @@ Install or upgrade the latest GitHub Release:
 curl -fsSL https://raw.githubusercontent.com/Lfmpaes/klyric/main/install.sh | bash
 ```
 
-This release-facing command becomes available after the v0.1.1 installer is on
-`main` and matching release assets are published. The installer operates only in
+The installer operates only in
 the current user account and does not add the widget to a panel automatically.
 
 ## First use
@@ -49,9 +49,12 @@ the current user account and does not add the widget to a panel automatically.
    ~/.local/bin/klyric-bridge token show
    ```
 
-3. Enter the token in KLyric's Cider plugin settings.
-4. Open a synchronized track and Cider's **Lyrics** view.
+3. Paste the token when KLyric asks for it in Cider.
+4. Play a track with synchronized lyrics.
 5. Add **KLyric** through Plasma panel edit mode.
+
+The widget loads cover art from Apple's image CDN. Turn off **Show album artwork**
+in the widget settings to avoid that request.
 
 Never share the publisher token in screenshots, issues, or support requests.
 

@@ -54,7 +54,7 @@ function readLineArray(
   durationMs: number | undefined,
 ): RawLyricLine[] {
   const entries = values.flatMap((value) => {
-    if (!isRecord(value)) return [];
+    if (!isRecord(value) || value.isBackground === true) return [];
     const text = value.text ?? value.lyric ?? value.content ?? value.line;
     const start =
       value.startTimeMs ??
@@ -158,7 +158,11 @@ function withInstrumentalGaps(lines: readonly RawLyricLine[]): RawLyricLine[] {
         isInstrumental: true,
       });
     result.push(line);
-    previousEnd = line.endTimeMs;
+    // Duet lines can overlap, so an earlier line may still be the last to end.
+    previousEnd =
+      line.endTimeMs === undefined
+        ? undefined
+        : Math.max(previousEnd ?? 0, line.endTimeMs);
   }
   return result.map((line, index) => ({ ...line, index }));
 }

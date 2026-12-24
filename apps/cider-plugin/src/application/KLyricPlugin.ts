@@ -1,3 +1,4 @@
+import { hasHostLyrics } from "../cider/CiderHost";
 import {
   createLyricsSources,
   DomLyricsDiscovery,
@@ -268,6 +269,7 @@ export class KLyricPlugin {
   ): void {
     if (
       !this.started ||
+      hasHostLyrics(this.dependencies.root ?? globalThis) ||
       phase === "source-error" ||
       state.playbackStatus !== "playing" ||
       state.track === null ||

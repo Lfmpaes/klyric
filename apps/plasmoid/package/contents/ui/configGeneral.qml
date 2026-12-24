@@ -48,11 +48,18 @@ KCM.SimpleKCM {
     property string cfg_pausedBehaviorDefault
     property alias cfg_clearDelayMs: clearDelayMs.value
     property int cfg_clearDelayMsDefault
-    property alias cfg_showConnectionBadge: showConnectionBadge.checked
-    property bool cfg_showConnectionBadgeDefault
+
+    property alias cfg_showArtwork: showArtwork.checked
+    property bool cfg_showArtworkDefault
+    property alias cfg_showBackdrop: showBackdrop.checked
+    property bool cfg_showBackdropDefault
+    property alias cfg_scrollLongLines: scrollLongLines.checked
+    property bool cfg_scrollLongLinesDefault
 
     // Keep the configuration dialog compatible with persisted settings from
     // earlier KLyric packages while deliberately ignoring retired controls.
+    property bool cfg_showConnectionBadge
+    property bool cfg_showConnectionBadgeDefault
     property bool cfg_expanding
     property bool cfg_expandingDefault
     property int cfg_length
@@ -81,147 +88,188 @@ KCM.SimpleKCM {
             id: form
             width: parent.width
 
-    TextField {
-        id: bridgeHost
-        Kirigami.FormData.label: i18n("Bridge host:")
-        placeholderText: "127.0.0.1"
-    }
+            Kirigami.Separator {
+                Kirigami.FormData.isSection: true
+                Kirigami.FormData.label: i18n("Panel")
+            }
 
-    Label {
-        Kirigami.FormData.label: ""
-        visible: !page.loopbackHost
-        text: i18n("KLyric only connects to a loopback bridge. Use 127.0.0.1, ::1, or localhost.")
-        wrapMode: Text.Wrap
-        color: Kirigami.Theme.negativeTextColor
-    }
+            CheckBox {
+                id: showArtwork
+                Kirigami.FormData.label: i18n("Artwork:")
+                text: i18n("Show album artwork")
+            }
 
-    SpinBox {
-        id: bridgePort
-        Kirigami.FormData.label: i18n("Bridge port:")
-        from: 1
-        to: 65535
-    }
+            SpinBox {
+                id: maximumWidth
+                Kirigami.FormData.label: i18n("Maximum width:")
+                from: 80
+                to: 1200
+                stepSize: 20
+            }
 
-    CheckBox {
-        id: reconnectEnabled
-        Kirigami.FormData.label: i18n("Connection")
-        text: i18n("Reconnect automatically")
-    }
+            SpinBox {
+                id: minimumWidth
+                Kirigami.FormData.label: i18n("Minimum width:")
+                from: 0
+                to: 800
+                stepSize: 20
+            }
 
-    CheckBox {
-        id: showConnectionStatus
-        text: i18n("Show connection status in the panel")
-    }
+            ComboBox {
+                Kirigami.FormData.label: i18n("Lines:")
+                readonly property var values: [1, 2]
+                model: [i18n("One"), i18n("Two")]
+                currentIndex: Math.max(0, values.indexOf(page.cfg_visibleLines))
+                onActivated: function(index) { page.cfg_visibleLines = values[index] }
+            }
 
-    SpinBox {
-        id: fontSizeAdjustment
-        Kirigami.FormData.label: i18n("Appearance")
-        textFromValue: function(value) { return i18n("Font size adjustment: %1", value) }
-        from: -6
-        to: 12
-    }
+            ComboBox {
+                Kirigami.FormData.label: i18n("Alignment:")
+                readonly property var values: ["left", "center", "right"]
+                model: [i18n("Left"), i18n("Center"), i18n("Right")]
+                currentIndex: Math.max(0, values.indexOf(page.cfg_alignment))
+                onActivated: function(index) { page.cfg_alignment = values[index] }
+            }
 
-    ComboBox {
-        Kirigami.FormData.label: i18n("Font weight:")
-        model: [i18n("Normal"), i18n("Medium"), i18n("Bold")]
-        currentIndex: page.cfg_fontWeight === "bold" ? 2 : page.cfg_fontWeight === "medium" ? 1 : 0
-        onActivated: function(index) { page.cfg_fontWeight = ["normal", "medium", "bold"][index] }
-    }
+            ComboBox {
+                Kirigami.FormData.label: i18n("Font weight:")
+                readonly property var values: ["normal", "medium", "bold"]
+                model: [i18n("Normal"), i18n("Medium"), i18n("Bold")]
+                currentIndex: Math.max(0, values.indexOf(page.cfg_fontWeight))
+                onActivated: function(index) { page.cfg_fontWeight = values[index] }
+            }
 
-    SpinBox {
-        id: maximumWidth
-        Kirigami.FormData.label: i18n("Maximum width:")
-        from: 80
-        to: 1200
-    }
+            SpinBox {
+                id: fontSizeAdjustment
+                Kirigami.FormData.label: i18n("Font size adjustment:")
+                from: -6
+                to: 12
+            }
 
-    SpinBox {
-        id: minimumWidth
-        Kirigami.FormData.label: i18n("Minimum width:")
-        from: 0
-        to: 800
-    }
+            CheckBox {
+                id: animationsEnabled
+                Kirigami.FormData.label: i18n("Motion:")
+                text: i18n("Animate line changes")
+            }
 
-    ComboBox {
-        Kirigami.FormData.label: i18n("Visible lyric lines:")
-        model: [i18n("One"), i18n("Two")]
-        currentIndex: page.cfg_visibleLines === 2 ? 1 : 0
-        onActivated: function(index) { page.cfg_visibleLines = index + 1 }
-    }
+            CheckBox {
+                id: scrollLongLines
+                text: i18n("Scroll lines that do not fit")
+                enabled: animationsEnabled.checked
+            }
 
-    ComboBox {
-        Kirigami.FormData.label: i18n("Alignment:")
-        model: [i18n("Left"), i18n("Center"), i18n("Right")]
-        currentIndex: page.cfg_alignment === "center" ? 1 : page.cfg_alignment === "right" ? 2 : 0
-        onActivated: function(index) { page.cfg_alignment = ["left", "center", "right"][index] }
-    }
+            CheckBox {
+                id: verticalTextEnabled
+                Kirigami.FormData.label: i18n("Vertical panels:")
+                text: i18n("Show text")
+            }
 
-    CheckBox {
-        id: showTrackFallback
-        text: i18n("Show title and artist when lyrics are unavailable")
-    }
+            Kirigami.Separator {
+                Kirigami.FormData.isSection: true
+                Kirigami.FormData.label: i18n("Popup")
+            }
 
-    CheckBox {
-        id: verticalTextEnabled
-        text: i18n("Use text in vertical panels")
-    }
+            CheckBox {
+                id: showBackdrop
+                Kirigami.FormData.label: i18n("Background:")
+                text: i18n("Tint the background with the artwork")
+                enabled: showArtwork.checked
+            }
 
-    CheckBox {
-        id: hideWhenStopped
-        text: i18n("Hide when playback is stopped")
-    }
+            CheckBox {
+                id: showPreviousLine
+                Kirigami.FormData.label: i18n("Also show:")
+                text: i18n("Previous line")
+            }
 
-    CheckBox {
-        id: hideWhenUnavailable
-        text: i18n("Hide when Cider is unavailable")
-    }
+            CheckBox {
+                id: showNextLine
+                text: i18n("Next line")
+            }
 
-    CheckBox {
-        id: animationsEnabled
-        text: i18n("Use subtle text transitions")
-    }
+            Kirigami.Separator {
+                Kirigami.FormData.isSection: true
+                Kirigami.FormData.label: i18n("Without lyrics")
+            }
 
-    CheckBox {
-        id: showPreviousLine
-        Kirigami.FormData.label: i18n("Popup content")
-        text: i18n("Show previous lyric line")
-    }
+            CheckBox {
+                id: showTrackFallback
+                Kirigami.FormData.label: i18n("When no line is available:")
+                text: i18n("Show title and artist")
+            }
 
-    CheckBox {
-        id: showNextLine
-        text: i18n("Show next lyric line")
-    }
+            ComboBox {
+                Kirigami.FormData.label: i18n("When paused:")
+                readonly property var values: ["keep-line", "track-fallback"]
+                model: [i18n("Keep the current line"), i18n("Show title and artist")]
+                currentIndex: Math.max(0, values.indexOf(page.cfg_pausedBehavior))
+                onActivated: function(index) { page.cfg_pausedBehavior = values[index] }
+            }
 
-    TextField {
-        id: instrumentalText
-        Kirigami.FormData.label: i18n("Instrumental text:")
-    }
+            CheckBox {
+                id: hideWhenStopped
+                Kirigami.FormData.label: i18n("Hide the widget when:")
+                text: i18n("Playback is stopped")
+            }
 
-    TextField {
-        id: noLyricsText
-        Kirigami.FormData.label: i18n("No-lyrics text:")
-    }
+            CheckBox {
+                id: hideWhenUnavailable
+                text: i18n("The bridge is unavailable")
+            }
 
-    ComboBox {
-        Kirigami.FormData.label: i18n("When paused:")
-        model: [i18n("Keep current line"), i18n("Show track fallback")]
-        currentIndex: page.cfg_pausedBehavior === "track-fallback" ? 1 : 0
-        onActivated: function(index) { page.cfg_pausedBehavior = index === 1 ? "track-fallback" : "keep-line" }
-    }
+            TextField {
+                id: noLyricsText
+                Kirigami.FormData.label: i18n("No-lyrics text:")
+            }
 
-    SpinBox {
-        id: clearDelayMs
-        Kirigami.FormData.label: i18n("Clear delay after stop (ms):")
-        from: 0
-        to: 10000
-        stepSize: 250
-    }
+            TextField {
+                id: instrumentalText
+                Kirigami.FormData.label: i18n("Instrumental text:")
+            }
 
-    CheckBox {
-        id: showConnectionBadge
-        Kirigami.FormData.label: i18n("Diagnostics")
-        text: i18n("Show connection badge")
-    }
-    }
+            SpinBox {
+                id: clearDelayMs
+                Kirigami.FormData.label: i18n("Clear delay after stop (ms):")
+                from: 0
+                to: 10000
+                stepSize: 250
+            }
+
+            Kirigami.Separator {
+                Kirigami.FormData.isSection: true
+                Kirigami.FormData.label: i18n("Connection")
+            }
+
+            TextField {
+                id: bridgeHost
+                Kirigami.FormData.label: i18n("Bridge host:")
+                placeholderText: "127.0.0.1"
+            }
+
+            Label {
+                visible: !page.loopbackHost
+                text: i18n("KLyric only connects to a loopback bridge. Use 127.0.0.1, ::1, or localhost.")
+                wrapMode: Text.Wrap
+                color: Kirigami.Theme.negativeTextColor
+            }
+
+            SpinBox {
+                id: bridgePort
+                Kirigami.FormData.label: i18n("Bridge port:")
+                from: 1
+                to: 65535
+                textFromValue: function(value) { return String(value) }
+            }
+
+            CheckBox {
+                id: reconnectEnabled
+                text: i18n("Reconnect automatically")
+            }
+
+            CheckBox {
+                id: showConnectionStatus
+                text: i18n("Show a connection dot in the panel")
+            }
+        }
     }
 }

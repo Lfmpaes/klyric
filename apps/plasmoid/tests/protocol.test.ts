@@ -18,6 +18,12 @@ interface FormattingLibrary {
     connectionState: string,
     ciderConnected?: boolean,
   ): { text: string; isLyric: boolean };
+  artworkSource(
+    state: Record<string, unknown> | null,
+    configuration: Record<string, unknown>,
+    size: number,
+  ): string;
+  timeText(milliseconds: number): string;
   fallbackText(
     state: Record<string, unknown> | null,
     configuration: Record<string, unknown>,
@@ -45,7 +51,7 @@ function loadFormattingLibrary(): FormattingLibrary {
   const createLibrary = new Function(
     "i18n",
     "i18np",
-    `${source}\nreturn { displayResult: displayResult, fallbackText: fallbackText };`,
+    `${source}\nreturn { displayResult: displayResult, artworkSource: artworkSource, timeText: timeText, fallbackText: fallbackText };`,
   ) as (
     i18n: (value: string) => string,
     i18np: (singular: string, plural: string, count: number) => string,
@@ -177,7 +183,9 @@ test("the QML formatting helper distinguishes lyrics from fallback states", () =
       "connected",
       true,
     ),
-  ).toEqual({ text: "…", isLyric: false });
+  ).toEqual({ text: "Fixture title — Fixture artist", isLyric: false });
+  // Without the title fallback the reason itself is shown.
+  configuration.showTrackFallback = false;
   expect(
     formatting.displayResult(
       {
@@ -214,7 +222,11 @@ test("the QML formatting helper distinguishes lyrics from fallback states", () =
   expect(
     formatting.displayResult(
       { ...validStateFixture, playbackStatus: "paused" },
-      { ...configuration, pausedBehavior: "track-fallback" },
+      {
+        ...configuration,
+        pausedBehavior: "track-fallback",
+        showTrackFallback: true,
+      },
       "connected",
       true,
     ),
@@ -247,6 +259,55 @@ test("the QML formatting helper distinguishes lyrics from fallback states", () =
       true,
     ),
   ).toEqual({ text: "…", isLyric: false });
+});
+
+test("the QML formatting helper hides stale lines and long intros", () => {
+  const formatting = loadFormattingLibrary();
+  const configuration = {
+    pausedBehavior: "keep-line",
+    showTrackFallback: true,
+  };
+  const text = (change: Record<string, unknown>) =>
+    formatting.displayResult(
+      { ...validStateFixture, ...change },
+      configuration,
+      "connected",
+      true,
+    ).text;
+  const title = "Fixture title — Fixture artist";
+  const gap = { text: "♪", isInstrumental: true };
+
+  expect(text({ stale: true })).toBe(title);
+  expect(text({ stale: true, playbackStatus: "paused" })).toBe(
+    "Current fixture line",
+  );
+  expect(text({ currentLine: gap, previousLine: null })).toBe(title);
+  expect(text({ currentLine: gap })).toBe("♪");
+});
+
+test("the QML formatting helper loads artwork only from Apple's CDN", () => {
+  const formatting = loadFormattingLibrary();
+  const source = (artworkUrl: string, showArtwork = true) =>
+    formatting.artworkSource(
+      { ...validStateFixture, track: { artworkUrl } },
+      { showArtwork },
+      256,
+    );
+  const template =
+    "https://is1-ssl.mzstatic.com/image/thumb/a.jpg/{w}x{h}bb.{f}";
+
+  expect(source(template)).toBe(
+    "https://is1-ssl.mzstatic.com/image/thumb/a.jpg/256x256bb.jpg",
+  );
+  expect(source(template, false)).toBe("");
+  for (const url of [
+    "http://is1-ssl.mzstatic.com/a.jpg",
+    "https://mzstatic.com.example.com/a.jpg",
+    "https://example.com/.mzstatic.com/a.jpg",
+    "file:///etc/passwd",
+  ])
+    expect(source(url)).toBe("");
+  expect(formatting.timeText(201_000)).toBe("3:21");
 });
 
 test("the Plasma runtime wires settings and translations through supported contexts", () => {
@@ -294,7 +355,6 @@ test("the Plasma runtime wires settings and translations through supported conte
   expect(mainQml).toContain("plasmoidItem: root");
   expect(formattingJs).not.toContain(".pragma library");
   expect(fullRepresentationQml).toContain("maximumLineCount: 1");
-  expect(fullRepresentationQml).toContain("font.italic: !popup.displayIsLyric");
   expect(fullRepresentationQml).not.toContain("Kirigami.Theme.headingFont");
   expect(configGeneralQml).toContain("property string cfg_alignment");
   expect(configGeneralQml).toContain("property bool cfg_showNextLineDefault");
@@ -319,19 +379,17 @@ test("the compact representation allocates panel-axis length for opt-in vertical
   );
 
   expect(compactQml).toContain("property bool displayIsLyric: false");
-  expect(compactQml).toContain("readonly property bool iconVisible: true");
   expect(compactQml).toContain("property var plasmoidItem: null");
   expect(compactQml).toContain(
     "onClicked: compact.plasmoidItem.expanded = !compact.plasmoidItem.expanded",
   );
-  expect(compactQml).toContain("font.italic: !compact.displayIsLyric");
   expect(compactQml).toContain(
     'layoutDirection: compact.alignment === "right" ? Qt.RightToLeft',
   );
   expect(compactQml).toContain(
     "Layout.preferredHeight: verticalPanel ? preferredPanelLength : implicitHeight",
   );
-  expect(compactQml).toContain("rotation: -90");
-  expect(compactQml).toContain("visible: !compact.verticalPanel");
-  expect(compactQml.match(/fontSizeMode: Text\.VerticalFit/g)).toHaveLength(2);
+  expect(compactQml).toContain(
+    "rotation: compact.verticalPanel && compact.showText ? -90 : 0",
+  );
 });

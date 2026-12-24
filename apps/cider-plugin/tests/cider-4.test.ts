@@ -96,6 +96,25 @@ describe("timed lyric parsing", () => {
     ).toEqual(expected);
   });
 
+  test("reads the observed Cider 4.1 line shape", () => {
+    const words = [{ start: 1, end: 2, text: "Lead" }];
+    const lines = readTimedLines(
+      [
+        { start: 1, end: 9, text: "Lead line", words, isBackground: false },
+        { start: 1.5, end: 2, text: "(echo)", words, isBackground: true },
+        { start: 2, end: 4, text: "Duet line", words, isDuet: true },
+        { start: 4, end: 5, text: "", words: [], empty: true },
+        { start: 12, end: 13, text: "Later line", words },
+      ],
+      70_000,
+    );
+    expect(lines.map((line) => [line.text, line.startTimeMs])).toEqual([
+      ["Lead line", 1_000],
+      ["Duet line", 2_000],
+      ["Later line", 12_000],
+    ]);
+  });
+
   test("returns nothing for untimed, empty, and malformed values", () => {
     for (const value of [
       null,
@@ -172,6 +191,37 @@ describe("Cider 4 host", () => {
     expect(timeline.getPositionMs()).toBe(6_500);
     host.set({ state: "paused" });
     expect(timeline.getPositionMs()).toBe(5_000);
+  });
+
+  test("prefers the exact audio clock unless it belongs to another song", () => {
+    const host = createCider4Host(async () => sampleTtml);
+    const timeline = provider(host);
+    host.set({ currentTime: 5, audioElement: { currentTime: 5.8 } });
+    expect(timeline.getPositionMs()).toBe(5_800);
+    host.set({ audioElement: { currentTime: 190 } });
+    expect(timeline.getPositionMs()).toBe(5_000);
+  });
+
+  test("ignores the hidden Cider 4 lyric container", async () => {
+    const host = createCider4Host(async () => null);
+    const plugin = new KLyricPlugin({
+      root: host.root,
+      document: {
+        ...emptyDocument,
+        querySelector: () => ({}),
+      } as unknown as Document,
+      createPlaybackEnvironment: () => environment(host.root),
+      createPublisher: () => ({
+        publish: async (state) => {
+          expect(state.sourceKind).toBe("none");
+        },
+        clear: async () => undefined,
+      }),
+    });
+    await plugin.setup();
+    await settle();
+    expect(host.requests).toHaveLength(1);
+    await plugin.teardown();
   });
 
   test("caches a missing song but retries a failed lookup", async () => {
@@ -276,4 +326,7 @@ test("the token prompt stores only a valid token and asks only when needed", asy
   await requestPublisherToken(root, settings);
   expect(settings.load().publisherToken).toBe("a".repeat(43));
   expect(prompts).toBe(3);
+  answer = "b".repeat(43);
+  expect(await requestPublisherToken(root, settings, true)).toBe(true);
+  expect(settings.load().publisherToken).toBe("b".repeat(43));
 });
