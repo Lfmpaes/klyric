@@ -3,188 +3,231 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>KLyric — Synchronized Cider Lyrics for KDE Plasma</title>
+    <title>KLyric: Apple Music lyrics in your KDE Plasma panel</title>
     <meta
       name="description"
-      content="Display Cider’s active synchronized lyric line directly in your KDE Plasma 6 panel with a private, local-only bridge."
+      content="KLyric shows the current line of the song playing in Cider, right in your KDE Plasma 6 panel. Free, open source, and local to your computer."
     />
-    <meta name="theme-color" content="#131313" />
+    <meta name="theme-color" content="#1d1a45" />
     <link rel="canonical" href="https://klyric.luizpaes.dev/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="KLyric — Synchronized Cider Lyrics for KDE Plasma" />
+    <meta property="og:title" content="KLyric: Apple Music lyrics in your KDE Plasma panel" />
     <meta
       property="og:description"
-      content="Display Cider’s active synchronized lyric line directly in your KDE Plasma 6 panel with a private, local-only bridge."
+      content="The current line of the song playing in Cider, right in your KDE Plasma 6 panel."
     />
     <meta property="og:url" content="https://klyric.luizpaes.dev/" />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="KLyric — Synchronized Cider Lyrics for KDE Plasma" />
-    <meta
-      name="twitter:description"
-      content="Display Cider’s active synchronized lyric line directly in your KDE Plasma 6 panel with a private, local-only bridge."
-    />
+    <meta property="og:image" content="https://klyric.luizpaes.dev/assets/images/social-card.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="KLyric open on a KDE Plasma desktop, showing lyrics from Ritual by The Warning" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./assets/icons/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="./assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
     <header class="site-header">
-      <div class="shell header-inner">
-        <a class="brand" href="./" aria-label="KLyric home">
-          <svg class="brand-icon" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-            <path d="M2 6 6 10 2 14" />
-            <path d="M13 5v8M13 5l4-1" />
-            <ellipse cx="11.5" cy="13.5" rx="2" ry="1.5" transform="rotate(-15 11.5 13.5)" />
-          </svg>
-          <span><span class="brand-accent">K</span>lyric</span>
-        </a>
-        <nav aria-label="Primary navigation">
-          <a href="https://github.com/Lfmpaes/klyric#documentation">Documentation</a>
-          <a href="https://github.com/Lfmpaes/klyric">GitHub</a>
-        </nav>
-      </div>
+      <a class="brand" href="./" aria-label="KLyric home">
+        <svg width="28" height="28" viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M2 6 6 10 2 14M13 5v8M13 5l4-1" />
+          <ellipse cx="11.5" cy="13.5" rx="2" ry="1.5" transform="rotate(-15 11.5 13.5)" />
+        </svg>
+        KLyric
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="#install">Install</a>
+        <a href="https://github.com/Lfmpaes/klyric#documentation">Docs</a>
+        <a href="https://github.com/Lfmpaes/klyric">GitHub</a>
+      </nav>
     </header>
 
-    <main>
-      <div class="shell main-inner">
-        <article class="terminal">
-          <div class="terminal-bar" aria-hidden="true">
-            <span class="window-controls"><i></i><i></i><i></i></span>
-            <span class="terminal-title">klyric.sh</span>
-          </div>
-
-          <div class="terminal-body">
-            <div class="hero-grid">
-              <section class="product-overview" aria-labelledby="hero-heading">
-                <svg class="product-icon" width="54" height="54" viewBox="0 0 54 54" aria-hidden="true">
-                  <rect x="1" y="1" width="52" height="52" rx="3" />
-                  <path d="M9 24l4 4-4 4m7 0h4" />
-                  <path d="M36 18v12m0-12 6-2" />
-                  <ellipse cx="34" cy="31" rx="3" ry="2" transform="rotate(-15 34 31)" />
-                  <path class="muted-stroke" d="M9 36h23M9 40h17" />
-                </svg>
-
-                <p class="eyebrow">KDE Plasma 6 × Cider</p>
-                <h1 id="hero-heading">Synchronized lyrics, right in your Plasma panel.</h1>
-                <p class="hero-copy">
-                  KLyric connects Cider to a lightweight KDE Plasma 6 widget, keeping the active lyric line visible
-                  without leaving your desktop. Everything stays on your machine.
-                </p>
-
-                <div class="cta-group">
-                  <a
-                    class="button button-primary"
-                    href="https://github.com/Lfmpaes/klyric/releases/latest"
-                    aria-label="Download latest KLyric release"
-                  >
-                    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3" />
-                    </svg>
-                    Download latest release
-                  </a>
-                  <a
-                    class="button button-secondary"
-                    href="https://github.com/Lfmpaes/klyric"
-                    aria-label="View KLyric source code on GitHub"
-                  >
-                    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3.3-.4 6.8-1.6 6.8-7A5.4 5.4 0 0 0 19.3 4 5 5 0 0 0 19.1.5S18 0 15 2a13.4 13.4 0 0 0-7 0C5-.1 3.9.5 3.9.5A5 5 0 0 0 3.7 4a5.4 5.4 0 0 0-1.5 3.7c0 5.4 3.5 6.6 6.8 7A4.8 4.8 0 0 0 8 18v4M8 19c-3 .9-3-1.5-4-2" />
-                    </svg>
-                    View on GitHub
-                  </a>
-                </div>
-
-                <a
-                  class="installation-link"
-                  href="https://github.com/Lfmpaes/klyric/blob/main/docs/installation.md"
-                  aria-label="Read the KLyric installation guide"
-                >
-                  Read the installation guide
-                  <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M5 12h14m-5-5 5 5-5 5" />
-                  </svg>
-                </a>
-
-                <div class="badges">
-                  <span>Plasma 6</span>
-                  <span>Cider</span>
-                  <span>Local only</span>
-                  <span>MIT License</span>
-                  <small>v0.2.0</small>
-                </div>
-              </section>
-
-              <section class="preview-section" aria-labelledby="preview-heading">
-                <h2 id="preview-heading" class="technical-label">Plasma panel preview</h2>
-                <div class="plasma-preview">
-                  <div class="plasma-panel">
-                    <div class="mock-icons" aria-hidden="true"><i></i><i></i><i></i></div>
-                    <div class="panel-spacer"></div>
-                    <div class="panel-applet">
-                      <svg width="10" height="10" viewBox="0 0 20 20" aria-hidden="true">
-                        <path d="M13 3v10m0-10 5-1" />
-                        <ellipse cx="11" cy="14" rx="3" ry="2" />
-                      </svg>
-                      <span>The city moves in perfect time</span>
-                    </div>
-                    <div class="panel-spacer"></div>
-                    <div class="system-tray" aria-hidden="true"><i></i><i></i><span>23:41</span></div>
-                  </div>
-
-                  <div class="desktop-area">
-                    <div class="lyric-popup">
-                      <div class="connection-status"><i></i><span>Connected locally</span></div>
-                      <div class="track-info">
-                        <strong>Midnight Signals</strong>
-                        <span>Demo Artist</span>
-                      </div>
-                      <div class="lyric-lines">
-                        <span class="lyric-muted">Signals fade across the wire</span>
-                        <strong>The city moves in perfect time</strong>
-                        <span>Where silence meets the neon light</span>
-                      </div>
-                      <div class="popup-note">Loopback bridge · No cloud connection</div>
-                    </div>
-                  </div>
-                </div>
-              </section>
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-heading">
+        <div class="hero-text">
+          <h1 id="hero-heading">Synchronized lyrics, right in your Plasma panel</h1>
+          <div>
+            <p>
+              KLyric shows the current line of the song playing in Cider, the Apple Music client. Keep working, and
+              glance down to sing along.
+            </p>
+            <div class="actions">
+              <a class="button button-primary" href="#install">Install KLyric</a>
+              <a class="button" href="https://github.com/Lfmpaes/klyric">View on GitHub</a>
             </div>
-
-            <section class="architecture" aria-label="Local architecture">
-              <ol>
-                <li>
-                  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                    <rect x="1" y="1" width="14" height="14" rx="2" /><path d="m5 8 3-3 3 3M8 5v6" />
-                  </svg>
-                  <span><strong>Cider plugin</strong><small>Reads the active line</small></span>
-                </li>
-                <li>
-                  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                    <rect x="1" y="1" width="14" height="14" rx="2" /><circle cx="8" cy="8" r="3" /><path d="M8 3v2m0 6v2" />
-                  </svg>
-                  <span><strong>Local bridge</strong><small>Keeps current state in memory</small></span>
-                </li>
-                <li>
-                  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                    <rect x="1" y="1" width="14" height="14" rx="2" /><rect x="3" y="3" width="10" height="4" rx="1" /><path d="M3 10h7m-7 2.5h5" />
-                  </svg>
-                  <span><strong>Plasma widget</strong><small>Renders it in your panel</small></span>
-                </li>
-              </ol>
-              <p>No account. No remote service. No lyric uploads.</p>
-            </section>
           </div>
-        </article>
-      </div>
+        </div>
+        <picture>
+          <source
+            media="(max-width: 700px)"
+            srcset="./assets/images/desktop-ritual-narrow.webp"
+            width="852"
+            height="720"
+          />
+          <img
+            src="./assets/images/desktop-ritual.webp"
+            width="1920"
+            height="720"
+            fetchpriority="high"
+            alt="A KDE Plasma desktop playing Ritual by The Warning. The panel shows the current lyric line beside the album cover, and the open KLyric popup shows that line with two lines before and two after."
+          />
+        </picture>
+      </section>
+
+      <section class="songs" aria-labelledby="songs-heading">
+        <div class="section-heading">
+          <h2 id="songs-heading">One line in the panel, five when you click</h2>
+          <p>The popup adds the song, its progress, and the lines around the current one, tinted by the album cover.</p>
+        </div>
+        <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: the row scrolls sideways on narrow screens. -->
+        <section class="song-row" aria-label="KLyric with three songs" tabindex="0">
+          <figure class="song-gnr">
+            <img
+              src="./assets/images/popup-there-was-a-time.webp"
+              width="808"
+              height="568"
+              loading="lazy"
+              alt="KLyric popup with five lyric lines from There Was a Time"
+            />
+            <img
+              src="./assets/images/panel-there-was-a-time.webp"
+              width="808"
+              height="84"
+              loading="lazy"
+              alt="The same current line in the Plasma panel"
+            />
+            <figcaption><strong>There Was a Time</strong> Guns N’ Roses</figcaption>
+          </figure>
+          <figure class="song-warning">
+            <img
+              src="./assets/images/popup-ritual.webp"
+              width="808"
+              height="568"
+              loading="lazy"
+              alt="KLyric popup with five lyric lines from Ritual"
+            />
+            <img
+              src="./assets/images/panel-ritual.webp"
+              width="808"
+              height="84"
+              loading="lazy"
+              alt="The same current line in the Plasma panel"
+            />
+            <figcaption><strong>Ritual</strong> The Warning</figcaption>
+          </figure>
+          <figure class="song-foo">
+            <img
+              src="./assets/images/popup-dirty-water.webp"
+              width="808"
+              height="568"
+              loading="lazy"
+              alt="KLyric popup with five lyric lines from Dirty Water"
+            />
+            <img
+              src="./assets/images/panel-dirty-water.webp"
+              width="808"
+              height="84"
+              loading="lazy"
+              alt="The same current line in the Plasma panel"
+            />
+            <figcaption><strong>Dirty Water</strong> Foo Fighters</figcaption>
+          </figure>
+        </section>
+        <dl class="details">
+          <div>
+            <dt>Long lines scroll</dt>
+            <dd>A line that does not fit moves from start to end before the next one begins.</dd>
+          </div>
+          <div>
+            <dt>Fits your panel</dt>
+            <dd>It follows your Plasma theme, in horizontal and vertical panels, with right-to-left support.</dd>
+          </div>
+          <div>
+            <dt>Cider stays out of the way</dt>
+            <dd>On Cider 4, lyrics keep updating with the Lyrics view closed or the window minimized.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="local" aria-labelledby="local-heading">
+        <div class="section-heading">
+          <h2 id="local-heading">KLyric works inside your computer</h2>
+          <p>It has no account and no server of its own. Lyrics stay in memory and are never saved to disk.</p>
+        </div>
+        <ol class="flow">
+          <li>
+            <strong>Cider plugin</strong>
+            <span>Reads the timed lyrics of the song you are playing.</span>
+          </li>
+          <li>
+            <strong>Local bridge</strong>
+            <span>Accepts connections only from your computer, and updates only with your private token.</span>
+          </li>
+          <li>
+            <strong>Plasma widget</strong>
+            <span>Shows the current line in your panel.</span>
+          </li>
+        </ol>
+        <p class="flow-note">
+          The widget’s only outside requests are for album covers, from Apple’s image servers. You can turn covers off in
+          its settings.
+        </p>
+      </section>
+
+      <section class="install" id="install" aria-labelledby="install-heading">
+        <div class="install-intro">
+          <h2 id="install-heading">Install KLyric</h2>
+          <p>The same command installs KLyric or upgrades an older version. It changes only your user account.</p>
+          <h3>You need</h3>
+          <ul>
+            <li>Linux with KDE Plasma 6</li>
+            <li>Cider 4 and an Apple Music subscription</li>
+            <li><a href="https://bun.sh">Bun</a> 1.3.14 or newer</li>
+          </ul>
+          <p class="install-links">
+            <a href="https://github.com/Lfmpaes/klyric/blob/main/docs/installation.md">Full installation guide</a>
+            <a href="https://github.com/Lfmpaes/klyric/releases/latest">Latest release</a>
+          </p>
+        </div>
+        <ol class="steps">
+          <li>
+            <h3>Run the installer</h3>
+            <div class="command">
+              <pre><code>curl -fsSL https://raw.githubusercontent.com/<wbr />Lfmpaes/klyric/main/<wbr />install.sh | bash</code></pre>
+              <button type="button" hidden>Copy</button>
+            </div>
+          </li>
+          <li>
+            <h3>Enable the plugin</h3>
+            <p>Restart Cider, open <b>Extensions → Plugins</b>, and turn on <b>KLyric</b>.</p>
+          </li>
+          <li>
+            <h3>Connect Cider</h3>
+            <p>Print your private token, then paste it when KLyric asks for it in Cider.</p>
+            <div class="command">
+              <pre><code>~/.local/bin/klyric-bridge token show</code></pre>
+              <button type="button" hidden>Copy</button>
+            </div>
+          </li>
+          <li>
+            <h3>Add the widget</h3>
+            <p>Enter your panel’s edit mode, add <b>KLyric</b>, and play a song with synchronized lyrics.</p>
+          </li>
+        </ol>
+      </section>
     </main>
 
     <footer class="site-footer">
-      <div class="shell footer-inner">
-        <span>KLyric is released under the MIT License.</span>
-        <div>
-          <span>Built by <a href="https://luizpaes.dev">Luiz Paes</a></span>
-          <a href="https://github.com/Lfmpaes/klyric">Source code</a>
-        </div>
-      </div>
+      <p>
+        Free and open source under the
+        <a href="https://github.com/Lfmpaes/klyric/blob/main/LICENSE">MIT License</a>. Built by
+        <a href="https://luizpaes.dev">Luiz Paes</a>.
+      </p>
+      <p>KLyric is an independent project, not affiliated with Apple, Cider, or KDE.</p>
     </footer>
+
+    <script src="./copy.js" defer></script>
   </body>
 </html>
