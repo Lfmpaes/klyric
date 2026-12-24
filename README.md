@@ -6,13 +6,18 @@ KLyric connects [Cider](https://cider.sh/) to a lightweight KDE Plasma 6 widget.
 The Cider plugin reads the active synchronized lyric line, a local bridge keeps
 only the current state in memory, and the widget renders it in your panel.
 
-![KLyric demo in KDE Plasma](docs/KLyric_demo.gif)
+## Screenshots
+
+| There Was a Time | Ritual | Dirty Water |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/popup-there-was-a-time.png" alt="KLyric popup showing There Was a Time by Guns N' Roses" width="270"> | <img src="docs/screenshots/popup-ritual.png" alt="KLyric popup showing Ritual by The Warning" width="270"> | <img src="docs/screenshots/popup-dirty-water.png" alt="KLyric popup showing Dirty Water by Foo Fighters" width="270"> |
+| <img src="docs/screenshots/panel-there-was-a-time.png" alt="KLyric panel showing There Was a Time by Guns N' Roses" width="270"> | <img src="docs/screenshots/panel-ritual.png" alt="KLyric panel showing Ritual by The Warning" width="270"> | <img src="docs/screenshots/panel-dirty-water.png" alt="KLyric panel showing Dirty Water by Foo Fighters" width="270"> |
 
 ## Features
 
 - Active synchronized lyrics in a compact Plasma panel widget.
 - Album artwork, smooth line changes, and scrolling for lines that do not fit.
-- A popup with the previous, current, and next lines and the song progress.
+- A compact popup with five lyric lines and the song progress.
 - Clear playback, lyric-availability, Cider, and bridge states.
 - Recovery across Cider, bridge, Plasma, and session restarts.
 - Authenticated loopback-only communication with no lyric persistence.

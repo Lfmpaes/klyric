@@ -11,8 +11,8 @@ timing, pause, seek, track change, bridge restart while playing and paused,
 songs without lyrics, minimized playback, and long-line scrolling in the real
 panel.
 
-Still to check on the desktop: opening the popup with a click and saving
-settings. Then the release needs authorization.
+Still to check on the desktop: the compact popup size, opening the popup with a
+click, and saving settings. Then the release needs authorization.
 
 ## Relevant documentation
 
