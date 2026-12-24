@@ -134,6 +134,11 @@ export class PluginStateMachine {
   public setSourceKind(kind: SourceKind): void {
     this.sourceKind = kind;
     this.sourceError = false;
+    if (kind === "none") {
+      // The lookup finished without lyrics, so nothing is pending or outdated.
+      this.trackLoading = false;
+      this.lineStale = false;
+    }
     this.emitDerived();
   }
 

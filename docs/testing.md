@@ -48,7 +48,7 @@ and the plasmoid protocol parser with sanitized fixtures.
 Release-critical runtime validation must cover:
 
 1. Start Plasma and the bridge before Cider, then reverse the order.
-2. Restart the bridge, Plasma, and the Cider plugin during playback.
+2. Restart the bridge, Plasma, and the Cider plugin during playback, and the bridge while paused.
 3. Play synchronized lyrics and observe at least one current-line advance.
 4. Pause, resume, seek, switch tracks, and replay a track.
 5. Close and reopen Cider's Lyrics view and verify the displayed availability state.
@@ -56,7 +56,7 @@ Release-critical runtime validation must cover:
 7. Verify popup layouts with previous/current/next, current/next, previous/current,
    and current-only rows.
 8. Verify left, center, and right alignment plus the track/artist tooltip.
-9. Verify long-line elision in a real horizontal panel and intentional vertical-panel behavior.
+9. Verify that a long line scrolls to its last word in a real horizontal panel and intentional vertical-panel behavior.
 10. Verify upgrade, `klyric version`, `klyric help`, uninstall, and purge in a disposable environment.
 
 ## When real Plasma or Cider testing is required

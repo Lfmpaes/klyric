@@ -15,7 +15,10 @@ import {
   PlaybackSource,
 } from "../src/cider/PlaybackSource";
 import { requestPublisherToken } from "../src/cider/TokenPrompt";
-import { PluginSettingsStore } from "../src/settings/PluginSettings";
+import {
+  DEFAULT_PLUGIN_SETTINGS,
+  PluginSettingsStore,
+} from "../src/settings/PluginSettings";
 import { createCider4Host, sampleTtml, track } from "./fixtures/cider-4-host";
 
 const emptyDocument = {
@@ -245,6 +248,58 @@ describe("Cider 4 host", () => {
     expect(timeline.getLines()).toHaveLength(5);
     host.set({ nowPlayingItem: track("1002") });
     expect(timeline.getLines()).toEqual([]);
+  });
+
+  test("a song without lyrics is not reported as stale", async () => {
+    const host = createCider4Host(async () => null);
+    const states: KLyricState[] = [];
+    const plugin = new KLyricPlugin({
+      root: host.root,
+      document: emptyDocument,
+      createPlaybackEnvironment: () => environment(host.root),
+      createPublisher: () => ({
+        publish: async (state) => void states.push(state),
+        clear: async () => undefined,
+      }),
+    });
+    await plugin.setup();
+    await settle();
+    host.set({ nowPlayingItem: track("1002") });
+    await settle();
+    expect(states.at(-1)).toMatchObject({
+      track: { id: "1002" },
+      hasLyrics: false,
+      stale: false,
+    });
+    await plugin.teardown();
+  });
+
+  test("keeps sending a paused song so a restarted bridge recovers it", async () => {
+    const host = createCider4Host(async () => ({ ttml: sampleTtml }));
+    const states: KLyricState[] = [];
+    host.set({ currentTime: 12, state: "paused", isPlaying: false });
+    const plugin = new KLyricPlugin({
+      root: host.root,
+      document: emptyDocument,
+      createPlaybackEnvironment: () => environment(host.root),
+      createPublisher: () => ({
+        publish: async (state) => void states.push(state),
+        clear: async () => undefined,
+      }),
+      settingsStore: {
+        load: () => ({ ...DEFAULT_PLUGIN_SETTINGS, heartbeatIntervalMs: 20 }),
+      } as PluginSettingsStore,
+    });
+    await plugin.setup();
+    await settle();
+    const before = states.length;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(states.length).toBeGreaterThan(before);
+    expect(states.at(-1)).toMatchObject({
+      playbackStatus: "paused",
+      currentLine: { text: "Fixture & two" },
+    });
+    await plugin.teardown();
   });
 
   test("publishes synchronized lines with the Lyrics view closed", async () => {
