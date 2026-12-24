@@ -1,3 +1,4 @@
+import { findLyricsHost, findPlayerStore } from "./CiderHost";
 import { isRecord, normalizeLines } from "./lyrics/LyricsSource";
 
 export interface CiderCapabilities {
@@ -7,6 +8,8 @@ export interface CiderCapabilities {
   lyricDom: boolean;
   timedLyricsAvailable: boolean;
   playbackAudioElement: boolean;
+  playerStore: boolean;
+  hostLyricsClient: boolean;
 }
 
 export interface RedactedCapabilityReport {
@@ -15,6 +18,7 @@ export interface RedactedCapabilityReport {
     | "plugin-kit-public-api"
     | "candidate-internal-store"
     | "plugin-kit-timeline"
+    | "cider-4-host"
     | "cider-3.1.8-dom"
     | "unsupported";
   capabilities: CiderCapabilities;
@@ -51,6 +55,11 @@ export function inspectCiderCapabilities(
   const lyricContainer = findLyricContainer(documentRoot);
   const audio = documentRoot?.querySelector("audio") ?? null;
 
+  const playerStore = findPlayerStore(root) !== undefined;
+  const hostLyricsClient = findLyricsHost(root) !== undefined;
+
+  if (playerStore) detectedPaths.push("__PLUGINSYS__.Stores.appleMusicStore");
+  if (hostLyricsClient) detectedPaths.push("CiderApp:lyrics-client");
   if (lyricContainer !== null) detectedPaths.push("document:lyric-container");
   if (audio !== null) detectedPaths.push("document:audio");
 
@@ -62,9 +71,11 @@ export function inspectCiderCapabilities(
         ? "candidate-internal-store"
         : isTimelineProvider(timeline)
           ? "plugin-kit-timeline"
-          : lyricContainer !== null
-            ? "cider-3.1.8-dom"
-            : "unsupported",
+          : playerStore && hostLyricsClient
+            ? "cider-4-host"
+            : lyricContainer !== null
+              ? "cider-3.1.8-dom"
+              : "unsupported",
     capabilities: {
       publicLyricsApi: isPublicLyricsApi(publicApi),
       internalLyricsStore: store !== undefined,
@@ -77,6 +88,8 @@ export function inspectCiderCapabilities(
         isTimelineProvider(timeline) ||
         lines.some((line) => line.startTimeMs !== undefined),
       playbackAudioElement: audio !== null,
+      playerStore,
+      hostLyricsClient,
     },
     detectedPaths: [...new Set(detectedPaths)].sort(),
   };

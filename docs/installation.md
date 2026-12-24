@@ -1,67 +1,110 @@
-# Installation and troubleshooting
+# Installation and management
 
-KLyric installs only into the current user account. It does not add a widget to
-any panel automatically.
+KLyric installs only into the current user account. It does not modify system
+files or add a widget to a Plasma panel automatically.
 
-## Install a release
+## Requirements
 
-Download and verify the release archive, then extract it:
+- Linux with KDE Plasma 6 and user systemd
+- Cider 4 (Cider 3.1.8 still works while its Lyrics view is open)
+- Bun 1.3.14 or newer
+- `curl`, `sha256sum`, `tar`, `unzip`, and `kpackagetool6`
 
-```bash
-sha256sum --check SHA256SUMS
-tar -xzf klyric-0.1.0.tar.gz
-cd klyric-0.1.0
-bun run install:local --source .
-```
-
-The installer puts the bridge in `~/.local/bin`, installs the user unit in
-`~/.config/systemd/user`, installs the Cider plugin, and upgrades the Plasma
-package. It retains timestamped backups under `~/.local/share/klyric/backups`.
-It honors `XDG_BIN_HOME`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, and
-`KLYRIC_CIDER_PLUGIN_HOME` when those are set.
-
-After installation, enable KLyric in Cider’s Extensions settings and configure
-the plugin with the local bridge token. Retrieve it only in a private terminal:
-
-```bash
-~/.local/bin/klyric-bridge token show
-```
-
-Do not paste that token into bug reports. Add the KLyric widget through Plasma’s
-panel edit mode.
-
-## Upgrade and removal
-
-Run the same install command with a newer extracted release. The installer
-backs up replaced files and preserves `~/.config/klyric`, including the
-publisher token.
-
-```bash
-bun run uninstall:local
-bun run uninstall:local --purge
-```
-
-The first command removes installed components but preserves settings. The
-`--purge` form also removes `~/.config/klyric` and therefore invalidates the
-previous publisher token.
-
-## Troubleshooting
-
-Check the expected desktop tools before installing:
+Verify the local desktop tooling from a source checkout with:
 
 ```bash
 bun run verify
+```
+
+## Install or upgrade
+
+Install the latest GitHub Release:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Lfmpaes/klyric/main/install.sh | bash
+```
+
+The bootstrap then queries the
+latest release, downloads the versioned archive and `SHA256SUMS`, verifies the
+archive checksum, and runs the bundled installer.
+A repeat installation upgrades managed components and preserves KLyric settings,
+including the publisher token. Replaced files are backed up under the KLyric data directory.
+
+## Installed paths
+
+Defaults follow the XDG base directories:
+
+| Component | Default path | Override |
+|---|---|---|
+| Bridge binary and `klyric` command | `~/.local/bin/` | `XDG_BIN_HOME` |
+| Bridge config and publisher token | `~/.config/klyric/` | `XDG_CONFIG_HOME` |
+| systemd user unit | `~/.config/systemd/user/klyric-bridge.service` | `XDG_CONFIG_HOME` |
+| Managed CLI runtime and backups | `~/.local/share/klyric/` | `XDG_DATA_HOME` |
+| Plasma widget | `~/.local/share/plasma/plasmoids/dev.luizpaes.klyric/` | `XDG_DATA_HOME` |
+| Cider plugin | `~/.config/cider/plugins/dev.luizpaes.klyric/` | `KLYRIC_CIDER_PLUGIN_HOME` |
+
+Cider 3 used `~/.config/sh.cider.genten/plugins/`. The installer refreshes a copy
+that already exists there and `uninstall` removes both.
+
+The `klyric update` command of v0.1.x cannot install a newer version. Upgrade
+from it with the install command above.
+
+## First use and token handling
+
+1. Restart Cider and enable **KLyric** in **Extensions → Plugins**.
+2. Print the local bridge token in a private terminal:
+
+   ```bash
+   ~/.local/bin/klyric-bridge token show
+   ```
+
+3. Paste the token when KLyric asks for it in Cider.
+4. Play a track with synchronized lyrics.
+5. Add the KLyric widget through Plasma panel edit mode.
+
+The token authorizes state writes to the loopback bridge. Do not paste it into
+issues, logs, screenshots, or support requests. Rotate it with
+`klyric-bridge token rotate` if exposure is suspected, then restart Cider. KLyric asks
+for the new token once the bridge rejects the old one.
+
+## Management command
+
+```bash
+klyric update
+klyric uninstall
+klyric uninstall --purge
+klyric version
+klyric help
+```
+
+- `update` downloads, verifies, and installs the latest release while preserving settings.
+- `uninstall` removes managed binaries, service, plugin, widget, and CLI files while preserving `~/.config/klyric`.
+- `uninstall --purge` also removes KLyric configuration and invalidates the previous publisher token.
+- `version` prints the installed product version.
+- `help` prints the supported command list.
+
+## Bridge troubleshooting
+
+Check the service and loopback health endpoint:
+
+```bash
 systemctl --user status klyric-bridge.service
 curl --fail http://127.0.0.1:37654/health
 ```
 
-If the bridge is not running, reload and restart its user unit:
+Reload and restart the user unit when needed:
 
 ```bash
 systemctl --user daemon-reload
 systemctl --user restart klyric-bridge.service
 ```
 
-The bridge is intentionally loopback-only. Cider 3.1.8 currently needs its
-Lyrics view open for live DOM lyric extraction; this is a compatibility
-limitation rather than an installation failure.
+If `klyric` is not found, confirm that `${XDG_BIN_HOME:-$HOME/.local/bin}` is on
+`PATH`. If the widget reports that Cider is unavailable, confirm that Cider is
+running, the plugin is enabled, and its token matches the bridge token.
+
+## Compatibility limitations
+
+KLyric reads undocumented Cider interfaces, so a Cider update can break it. On
+Cider 4 the Lyrics view can stay closed. Cider 3.1.8 exposes lyrics only while
+its Lyrics view is open. See [runtime testing and compatibility](testing.md).

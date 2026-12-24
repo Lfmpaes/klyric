@@ -3,7 +3,11 @@ import {
   PROTOCOL_VERSION,
   type SourceKind,
 } from "@klyric/protocol";
-import type { RawLyricLine, RawLyricsSnapshot } from "../cider/lyrics";
+import {
+  findActiveLineIndex,
+  type RawLyricLine,
+  type RawLyricsSnapshot,
+} from "../cider/lyrics";
 import type { PlaybackSnapshot } from "../cider/PlaybackSource";
 
 export type PluginPhase =
@@ -84,8 +88,23 @@ export class PluginStateMachine {
       this.trackLoading = snapshot.track !== null;
       this.lineStale = snapshot.track !== null;
     } else if (positionJumped) {
-      this.lyrics = null;
-      this.lineStale = true;
+      const lyrics = this.lyrics;
+      if (
+        lyrics !== null &&
+        isTimed(lyrics) &&
+        snapshot.positionMs !== undefined
+      ) {
+        // A complete timeline already answers where the seek landed.
+        const index = findActiveLineIndex(lyrics.lines, snapshot.positionMs);
+        this.lyrics = {
+          ...lyrics,
+          currentIndex: index,
+          currentLine: index === null ? null : (lyrics.lines[index] ?? null),
+        };
+      } else {
+        this.lyrics = null;
+        this.lineStale = true;
+      }
     }
     if (snapshot.status === "stopped") {
       this.lyrics = null;
@@ -115,6 +134,11 @@ export class PluginStateMachine {
   public setSourceKind(kind: SourceKind): void {
     this.sourceKind = kind;
     this.sourceError = false;
+    if (kind === "none") {
+      // The lookup finished without lyrics, so nothing is pending or outdated.
+      this.trackLoading = false;
+      this.lineStale = false;
+    }
     this.emitDerived();
   }
 
@@ -202,6 +226,14 @@ export class PluginStateMachine {
       hasLyrics,
       stale: this.lineStale,
     };
+    const secondPrevious = neighbor(lines, currentIndex, -2);
+    const secondNext = neighbor(lines, currentIndex, 2);
+    if (secondPrevious !== null) state.secondPreviousLine = secondPrevious;
+    if (secondNext !== null) state.secondNextLine = secondNext;
+    if (this.playback.trackHasLyrics !== undefined)
+      state.trackHasLyrics = this.playback.trackHasLyrics;
+    if (this.playback.lyricsPanelOpen !== undefined)
+      state.lyricsPanelOpen = this.playback.lyricsPanelOpen;
     if (this.playback.positionMs !== undefined)
       state.positionMs = this.playback.positionMs;
     return state;
@@ -211,10 +243,19 @@ export class PluginStateMachine {
 function neighbor(
   lines: readonly RawLyricLine[],
   index: number | null,
-  offset: -1 | 1,
+  offset: -2 | -1 | 1 | 2,
 ) {
-  if (index === null) return null;
+  // Before the first timed line there is still a line to look forward to.
+  if (index === null)
+    return offset > 0 ? toLine(lines[offset - 1] ?? null) : null;
   return toLine(lines[index + offset] ?? null);
+}
+
+function isTimed(lyrics: RawLyricsSnapshot): boolean {
+  return (
+    lyrics.source === "timeline" &&
+    lyrics.lines.every((line) => line.startTimeMs !== undefined)
+  );
 }
 
 function toLine(line: RawLyricLine | null) {

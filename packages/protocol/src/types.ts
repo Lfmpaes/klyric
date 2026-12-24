@@ -40,7 +40,15 @@ export interface KLyricState {
   currentLine: LyricLine | null;
   previousLine: LyricLine | null;
   nextLine: LyricLine | null;
+  /** The line before `previousLine`, for clients that show more context. */
+  secondPreviousLine?: LyricLine | null;
+  /** The line after `nextLine`, for clients that show more context. */
+  secondNextLine?: LyricLine | null;
   positionMs?: number;
+  /** Cider's per-track availability metadata, when the host exposes it. */
+  trackHasLyrics?: boolean;
+  /** Whether Cider's lyrics panel is currently present in the renderer DOM. */
+  lyricsPanelOpen?: boolean;
   hasLyrics: boolean;
   stale: boolean;
 }

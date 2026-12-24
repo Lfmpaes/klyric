@@ -10,7 +10,9 @@ PlasmoidItem {
 
     property string connectionState: "disconnected"
     property var lyricState: null
-    property string displayText: ""
+    property var displayResult: ({ text: "", isLyric: false })
+    property var displayStatus: ({ icon: "", title: "", explanation: "" })
+    property string displayText: displayResult.text
     property bool protocolCompatible: true
     property int reconnectAttempt: 0
     property double lastMessageAt: 0
@@ -18,6 +20,7 @@ PlasmoidItem {
     property string bridgeVersion: ""
     property string bridgeError: ""
     property bool helloReceived: false
+    property bool ciderConnected: false
     property var pendingStoppedState: null
 
     // Plasma 6 exposes applet settings through the Plasmoid singleton. The
@@ -25,14 +28,33 @@ PlasmoidItem {
     // injected into this root context in a real panel containment.
     readonly property var configuration: Plasmoid.configuration
 
-    readonly property string bridgeUrl: "ws://" + configuration.bridgeHost + ":" + configuration.bridgePort + "/v1/events"
+    readonly property string bridgeUrl: "ws://" + (configuration.bridgeHost.indexOf(":") >= 0 ? "[" + configuration.bridgeHost + "]" : configuration.bridgeHost) + ":" + configuration.bridgePort + "/v1/events"
     readonly property bool verticalPanel: Plasmoid.formFactor === PlasmaCore.Types.Vertical
     readonly property bool shouldHide: (configuration.hideWhenStopped && lyricState && lyricState.playbackStatus === "stopped")
                               || (configuration.hideWhenUnavailable && connectionState !== "connected")
     readonly property bool showTextInCompact: !verticalPanel || configuration.verticalTextEnabled
 
     function updateDisplayText() {
-        displayText = Formatting.fallbackText(lyricState, configuration, connectionState)
+        displayResult = Formatting.displayResult(lyricState, configuration, connectionState, ciderConnected)
+        displayStatus = Formatting.status(lyricState, configuration, connectionState, ciderConnected)
+    }
+
+    readonly property string artworkSource: Formatting.artworkSource(lyricState, configuration, 256)
+    readonly property int lineStartMs: lyricState && lyricState.currentLine && lyricState.currentLine.startTimeMs !== undefined
+        ? lyricState.currentLine.startTimeMs : -1
+    readonly property int lineDurationMs: {
+        var current = lyricState ? lyricState.currentLine : null
+        var next = lyricState ? lyricState.nextLine : null
+        if (!displayResult.isLyric || !current || current.startTimeMs === undefined || !next || next.startTimeMs === undefined)
+            return 0
+        return Math.max(0, next.startTimeMs - current.startTimeMs)
+    }
+
+    function clearObservedState() {
+        stopClearTimer.stop()
+        pendingStoppedState = null
+        lyricState = null
+        ciderConnected = false
     }
 
     function isLoopbackHost(host) {
@@ -44,7 +66,7 @@ PlasmoidItem {
             type: "hello",
             protocolVersion: Protocol.PROTOCOL_VERSION,
             client: "plasmoid",
-            clientVersion: "0.1.0"
+            clientVersion: "0.2.0"
         }))
     }
 
@@ -59,6 +81,7 @@ PlasmoidItem {
         protocolCompatible = true
         helloReceived = false
         bridgeError = ""
+        clearObservedState()
         connectionState = "connecting"
         socket.active = true
         updateDisplayText()
@@ -90,7 +113,6 @@ PlasmoidItem {
             updateDisplayText()
             return
         }
-        lastMessageAt = Date.now()
         if (message.type === "hello") {
             helloReceived = true
             bridgeVersion = message.bridgeVersion
@@ -103,6 +125,8 @@ PlasmoidItem {
             return
         }
         if (message.type === "state") {
+            ciderConnected = true
+            lastMessageAt = Date.now()
             if (message.payload.playbackStatus === "stopped" && configuration.clearDelayMs > 0
                     && lyricState !== null && lyricState.playbackStatus !== "stopped") {
                 pendingStoppedState = message.payload
@@ -117,6 +141,8 @@ PlasmoidItem {
             return
         }
         if (message.type === "state-cleared") {
+            if (message.reason === "publisher-disconnected")
+                ciderConnected = false
             stopClearTimer.stop()
             pendingStoppedState = null
             lyricState = null
@@ -138,7 +164,12 @@ PlasmoidItem {
         displayText: root.displayText
         connectionState: root.connectionState
         showText: root.showTextInCompact
-        showMusicIcon: root.configuration.showMusicIcon
+        displayIsLyric: root.displayResult.isLyric
+        artworkSource: root.artworkSource
+        paused: root.lyricState !== null && root.lyricState.playbackStatus === "paused"
+        scrollLongLines: root.configuration.scrollLongLines
+        lineDurationMs: root.lineDurationMs
+        lineStartMs: root.lineStartMs
         showConnectionBadge: root.configuration.showConnectionStatus || root.configuration.showConnectionBadge
         maximumWidth: root.configuration.maximumWidth
         minimumWidth: root.configuration.minimumWidth
@@ -149,36 +180,32 @@ PlasmoidItem {
         animationsEnabled: root.configuration.animationsEnabled
         tooltipText: root.tooltipText
         verticalPanel: root.verticalPanel
+        plasmoidItem: root
     }
 
     fullRepresentation: FullRepresentation {
         lyricState: root.lyricState
         displayText: root.displayText
-        connectionState: root.connectionState
-        bridgeError: root.bridgeError
-        bridgeVersion: root.bridgeVersion
+        artworkSource: root.artworkSource
+        status: root.displayStatus
+        showBackdrop: root.configuration.showBackdrop
+        animationsEnabled: root.configuration.animationsEnabled
         lastMessageAt: root.lastMessageAt
         showPreviousLine: root.configuration.showPreviousLine
         showNextLine: root.configuration.showNextLine
-        showActiveSource: root.configuration.showActiveSource
-        showLastUpdateAge: root.configuration.showLastUpdateAge
-        tooltipDetailsEnabled: root.configuration.tooltipDetailsEnabled
+        displayIsLyric: root.displayResult.isLyric
     }
 
     readonly property string tooltipText: {
-        if (!configuration.tooltipDetailsEnabled)
-            return displayText
-        var detail = displayText
         if (lyricState && lyricState.track && lyricState.track.title) {
-            detail += "\n" + lyricState.track.title
-            if (lyricState.track.artist)
-                detail += " — " + lyricState.track.artist
+            var track = lyricState.track
+            return track.artist ? track.title + " - " + track.artist : track.title
         }
-        return detail + "\n" + Formatting.connectionText(connectionState)
+        return displayText
     }
 
-    toolTipMainText: displayText
-    toolTipSubText: configuration.tooltipDetailsEnabled ? Formatting.connectionText(connectionState) : ""
+    toolTipMainText: tooltipText
+    toolTipSubText: ""
 
     Timer {
         id: reconnectTimer
@@ -215,6 +242,7 @@ PlasmoidItem {
                 stableConnectionTimer.restart()
             } else if (status === WebSocket.Closed) {
                 stableConnectionTimer.stop()
+                root.clearObservedState()
                 // QtWebSockets keeps `active` true after a failed connection.
                 // Clear it before the retry timer fires so assigning true in
                 // connectToBridge() starts a fresh socket instead of becoming
@@ -237,6 +265,10 @@ PlasmoidItem {
 
     Connections {
         target: configuration
+        function onShowTrackFallbackChanged() { root.updateDisplayText() }
+        function onPausedBehaviorChanged() { root.updateDisplayText() }
+        function onNoLyricsTextChanged() { root.updateDisplayText() }
+        function onInstrumentalTextChanged() { root.updateDisplayText() }
         function onBridgeHostChanged() { root.connectToBridge() }
         function onBridgePortChanged() { root.connectToBridge() }
         function onReconnectEnabledChanged() {
@@ -248,7 +280,9 @@ PlasmoidItem {
     Connections {
         target: Qt.application
         function onStateChanged() {
-            if (Qt.application.state === Qt.ApplicationActive)
+            // Opening the popup also activates the application. A healthy socket
+            // must survive that, or the current lyric would vanish.
+            if (Qt.application.state === Qt.ApplicationActive && root.connectionState === "disconnected")
                 root.connectToBridge()
         }
     }

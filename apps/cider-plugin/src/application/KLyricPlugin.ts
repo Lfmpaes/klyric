@@ -1,3 +1,4 @@
+import { hasHostLyrics } from "../cider/CiderHost";
 import {
   createLyricsSources,
   DomLyricsDiscovery,
@@ -20,6 +21,7 @@ import {
 } from "../settings/PluginSettings";
 import { CleanupRegistry } from "./CleanupRegistry";
 import {
+  type PluginPhase,
   PluginStateMachine,
   type PluginStateMachineOptions,
 } from "./PluginStateMachine";
@@ -56,6 +58,13 @@ export interface KLyricPluginDependencies {
   lyricsRetryClock?: LyricsRetryClock;
   lyricsRetryDelaysMs?: readonly number[];
 }
+
+// A restarted bridge has no state, and a paused song emits no updates.
+const HEARTBEAT_PHASES: ReadonlySet<PluginPhase> = new Set([
+  "playing-with-lyrics",
+  "playing-without-lyrics",
+  "paused",
+]);
 
 /** Coordinates host observers and guarantees teardown is safe to repeat. */
 export class KLyricPlugin {
@@ -139,7 +148,7 @@ export class KLyricPlugin {
     const scheduleHeartbeat = () => {
       if (heartbeatTimer !== undefined) clearTimeout(heartbeatTimer);
       heartbeatTimer = undefined;
-      if (!settings.enabled || machine.currentPhase() !== "playing-with-lyrics")
+      if (!settings.enabled || !HEARTBEAT_PHASES.has(machine.currentPhase()))
         return;
       heartbeatTimer = setTimeout(() => {
         queue.enqueue(machine.heartbeat(), true);
@@ -268,6 +277,7 @@ export class KLyricPlugin {
   ): void {
     if (
       !this.started ||
+      hasHostLyrics(this.dependencies.root ?? globalThis) ||
       phase === "source-error" ||
       state.playbackStatus !== "playing" ||
       state.track === null ||
@@ -385,7 +395,7 @@ export class KLyricPlugin {
   }
 
   private lyricsRetryDelaysMs(): readonly number[] {
-    return this.dependencies.lyricsRetryDelaysMs ?? [500, 1_000, 2_000];
+    return this.dependencies.lyricsRetryDelaysMs ?? [500, 1_000, 2_000, 5_000];
   }
 
   private report(error: Error): void {

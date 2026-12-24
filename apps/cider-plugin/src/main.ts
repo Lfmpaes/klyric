@@ -1,7 +1,8 @@
 import { KLyricPlugin } from "./application/KLyricPlugin";
+import { requestPublisherToken } from "./cider/TokenPrompt";
 import { runCapabilityInspection } from "./diagnostics/CapabilityInspectionTool";
 import { Diagnostics } from "./diagnostics/Diagnostics";
-import { BridgeClient } from "./publisher/BridgeClient";
+import { BridgeClient, BridgeClientError } from "./publisher/BridgeClient";
 import {
   type PluginSettings,
   PluginSettingsStore,
@@ -53,6 +54,7 @@ interface PluginRuntime {
   instance?: KLyricPlugin;
   setup?: Promise<void>;
   diagnostics?: Diagnostics;
+  askedForNewToken?: boolean;
 }
 
 type PluginHost = typeof globalThis & {
@@ -86,9 +88,25 @@ const plugin: CiderPluginContext = {
     runtime.diagnostics = diagnostics;
     runtime.setup = (async () => {
       await runtime.instance?.teardown();
+      await requestPublisherToken(globalThis, settingsStore);
       const instance = new KLyricPlugin({
         diagnostics,
-        onError: (error) => console.warn("[KLyric] observer error", error.name),
+        onError: (error) => {
+          console.warn("[KLyric] observer error", error.name);
+          // The token was rotated or mistyped. Ask at most once per load.
+          if (
+            error instanceof BridgeClientError &&
+            error.status === 401 &&
+            runtime.askedForNewToken !== true
+          ) {
+            runtime.askedForNewToken = true;
+            void requestPublisherToken(globalThis, settingsStore, true).then(
+              (saved) => {
+                if (saved) plugin.setup();
+              },
+            );
+          }
+        },
       });
       runtime.instance = instance;
       await instance.setup();
@@ -99,7 +117,7 @@ const plugin: CiderPluginContext = {
       );
     });
   },
-  version: "0.1.0",
+  version: "0.2.0",
 };
 
 export default plugin;

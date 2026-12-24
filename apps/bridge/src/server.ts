@@ -47,6 +47,47 @@ function error(status: number, code: string, message: string): Response {
   return json({ code, message }, status);
 }
 
+/**
+ * Cider 4 serves its renderer from a loopback HTTP origin and enforces CORS.
+ * Only loopback pages may call the publisher routes, and writes still require
+ * the publisher token. Lyric reads are never exposed to browser origins.
+ */
+function publisherCorsHeaders(request: Request): Record<string, string> | null {
+  const origin = request.headers.get("origin");
+  if (
+    origin === null ||
+    !/^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d{1,5})?$/u.test(
+      origin,
+    )
+  )
+    return null;
+  return { "access-control-allow-origin": origin, vary: "Origin" };
+}
+
+function preflight(request: Request): Response {
+  const cors = publisherCorsHeaders(request);
+  if (cors === null)
+    return error(403, "forbidden-origin", "The origin is not allowed.");
+  return new Response(null, {
+    status: 204,
+    headers: {
+      ...cors,
+      "access-control-allow-headers": "authorization, content-type",
+      "access-control-allow-methods": "GET, POST, DELETE",
+      "access-control-allow-private-network": "true",
+      "access-control-max-age": "600",
+    },
+  });
+}
+
+function withPublisherCors(request: Request, response: Response): Response {
+  const cors = publisherCorsHeaders(request);
+  if (cors !== null)
+    for (const [name, value] of Object.entries(cors))
+      response.headers.set(name, value);
+  return response;
+}
+
 function bearerToken(request: Request): string | null {
   const authorization = request.headers.get("authorization");
   const match = /^Bearer ([A-Za-z0-9_-]+)$/u.exec(authorization ?? "");
@@ -211,24 +252,32 @@ export async function startBridge(
           "WebSocket upgrade is required.",
         );
       }
+      if (
+        request.method === "OPTIONS" &&
+        (url.pathname === "/v1/state" || url.pathname === "/health")
+      )
+        return preflight(request);
       if (url.pathname === "/v1/state" && request.method === "POST")
-        return publish(request);
+        return withPublisherCors(request, await publish(request));
       if (url.pathname === "/v1/state" && request.method === "DELETE")
-        return await clear(request);
+        return withPublisherCors(request, await clear(request));
       if (url.pathname === "/v1/state" && request.method === "GET") {
         const state = stateStore.current();
         return state === null ? empty(204) : json(state);
       }
       if (url.pathname === "/health" && request.method === "GET") {
-        return json({
-          status: "ok",
-          version: options.bridgeVersion,
-          protocolVersion: PROTOCOL_VERSION,
-          publisherSeen: stateStore.publisherSeen(),
-          stateAvailable: stateStore.current() !== null,
-          clients: registry.count(),
-          uptimeSeconds: Math.floor((now() - startedAt) / 1_000),
-        });
+        return withPublisherCors(
+          request,
+          json({
+            status: "ok",
+            version: options.bridgeVersion,
+            protocolVersion: PROTOCOL_VERSION,
+            publisherSeen: stateStore.publisherSeen(),
+            stateAvailable: stateStore.current() !== null,
+            clients: registry.count(),
+            uptimeSeconds: Math.floor((now() - startedAt) / 1_000),
+          }),
+        );
       }
       return error(404, "not-found", "Route not found.");
     },

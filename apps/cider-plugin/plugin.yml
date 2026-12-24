@@ -2,9 +2,10 @@ ce_prefix: klyric
 identifier: dev.luizpaes.klyric
 name: KLyric
 description: "Publishes Cider's active synchronized lyric line to KDE Plasma."
-version: 0.1.0
+version: 0.2.0
 author: Luiz Paes
 repo: "https://github.com/Lfmpaes/klyric"
+pluginKitVersion: "4"
 entry:
   plugin.js:
     type: main

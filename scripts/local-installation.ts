@@ -1,4 +1,4 @@
-import { access, chmod, cp, mkdir, rm } from "node:fs/promises";
+import { access, chmod, cp, mkdir, rename, rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { copyFile, run } from "./release-utils";
@@ -12,9 +12,12 @@ const RELEASE_VERSION = (
 export interface LocalPaths {
   readonly binHome: string;
   readonly bridge: string;
-  readonly ciderPlugin: string;
+  /** Current Cider first, then the profile Cider 3 used. */
+  readonly ciderPlugins: readonly [string, ...string[]];
+  readonly cli: string;
   readonly configHome: string;
   readonly dataHome: string;
+  readonly managedRoot: string;
   readonly plasmoid: string;
   readonly service: string;
 }
@@ -24,15 +27,23 @@ export function localPaths(environment = process.env): LocalPaths {
   const configHome = environment.XDG_CONFIG_HOME ?? join(home, ".config");
   const dataHome = environment.XDG_DATA_HOME ?? join(home, ".local", "share");
   const binHome = environment.XDG_BIN_HOME ?? join(home, ".local", "bin");
-  const ciderHome =
-    environment.KLYRIC_CIDER_PLUGIN_HOME ??
-    join(configHome, "sh.cider.genten", "plugins");
+  const customCiderHome = environment.KLYRIC_CIDER_PLUGIN_HOME;
+  const ciderPlugins: [string, ...string[]] =
+    customCiderHome === undefined
+      ? [
+          join(configHome, "cider", "plugins", PLASMOID_ID),
+          join(configHome, "sh.cider.genten", "plugins", PLASMOID_ID),
+        ]
+      : [join(customCiderHome, PLASMOID_ID)];
+  const managedRoot = join(dataHome, "klyric", "installer");
   return {
     binHome,
     bridge: join(binHome, "klyric-bridge"),
-    ciderPlugin: join(ciderHome, PLASMOID_ID),
+    ciderPlugins,
+    cli: join(binHome, "klyric"),
     configHome,
     dataHome,
+    managedRoot,
     plasmoid: join(dataHome, "plasma", "plasmoids", PLASMOID_ID),
     service: join(configHome, "systemd", "user", "klyric-bridge.service"),
   };
@@ -75,13 +86,46 @@ async function backup(path: string, destination: string): Promise<void> {
   if (await exists(path)) await cp(path, destination, { recursive: true });
 }
 
+async function replaceExecutable(
+  source: string,
+  destination: string,
+): Promise<void> {
+  const temporary = `${destination}.new-${process.pid}`;
+  try {
+    await copyFile(source, temporary);
+    await chmod(temporary, 0o755);
+    await rename(temporary, destination);
+  } finally {
+    await rm(temporary, { force: true });
+  }
+}
+
+/** An older installed CLI can install a newer release, so ask the target. */
+export async function releaseVersion(source: string): Promise<string> {
+  const manifest = Bun.file(join(source, "package.json"));
+  const version: unknown = (await manifest.exists())
+    ? (await manifest.json())?.version
+    : undefined;
+  if (typeof version !== "string" || !/^\d+\.\d+\.\d+[\w.-]*$/u.test(version))
+    throw new Error("Release artifact is missing: package.json");
+  return version;
+}
+
 export async function installLocal(options: InstallOptions): Promise<void> {
   const paths = localPaths();
+  const version = await releaseVersion(options.source);
   const required = [
     "klyric-bridge",
     "klyric-bridge.service",
-    `klyric-cider-plugin-${RELEASE_VERSION}.zip`,
-    `klyric-plasmoid-${RELEASE_VERSION}.plasmoid`,
+    "install.sh",
+    "package.json",
+    "scripts/klyric.ts",
+    "scripts/local-installation.ts",
+    "scripts/release-download.ts",
+    "scripts/release-utils.ts",
+    "scripts/verify-environment.ts",
+    `klyric-cider-plugin-${version}.zip`,
+    `klyric-plasmoid-${version}.plasmoid`,
   ];
   for (const filename of required) {
     if (!(await exists(join(options.source, filename)))) {
@@ -104,45 +148,70 @@ export async function installLocal(options: InstallOptions): Promise<void> {
   await Promise.all([
     backup(paths.bridge, join(backupRoot, "klyric-bridge")),
     backup(paths.service, join(backupRoot, "klyric-bridge.service")),
-    backup(paths.ciderPlugin, join(backupRoot, "cider-plugin")),
+    ...paths.ciderPlugins.map((path, index) =>
+      backup(
+        path,
+        join(backupRoot, index === 0 ? "cider-plugin" : "cider-3-plugin"),
+      ),
+    ),
     backup(paths.plasmoid, join(backupRoot, "plasmoid")),
   ]);
 
-  await copyFile(join(options.source, "klyric-bridge"), paths.bridge);
-  await chmod(paths.bridge, 0o755);
+  await replaceExecutable(join(options.source, "klyric-bridge"), paths.bridge);
+  await rm(paths.managedRoot, { force: true, recursive: true });
+  await mkdir(paths.managedRoot, { recursive: true });
+  await cp(
+    join(options.source, "scripts"),
+    join(paths.managedRoot, "scripts"),
+    {
+      recursive: true,
+    },
+  );
+  await copyFile(
+    join(options.source, "package.json"),
+    join(paths.managedRoot, "package.json"),
+  );
+  await copyFile(
+    join(options.source, "install.sh"),
+    join(paths.managedRoot, "install.sh"),
+  );
+  await Bun.write(
+    paths.cli,
+    `#!/bin/sh\nexec bun "${join(paths.managedRoot, "scripts", "klyric.ts")}" "$@"\n`,
+  );
+  await chmod(paths.cli, 0o755);
   const unit = (
     await Bun.file(join(options.source, "klyric-bridge.service")).text()
   ).replace("%h/.local/bin/klyric-bridge", paths.bridge);
   await mkdir(join(paths.configHome, "systemd", "user"), { recursive: true });
   await Bun.write(paths.service, unit);
-  await rm(paths.ciderPlugin, { force: true, recursive: true });
-  await mkdir(paths.ciderPlugin, { recursive: true });
-  await run(
-    [
-      "unzip",
-      "-q",
-      "-o",
-      join(options.source, `klyric-cider-plugin-${RELEASE_VERSION}.zip`),
-      "-d",
-      paths.ciderPlugin,
-    ],
-    { cwd: options.source },
-  );
+  for (const [index, ciderPlugin] of paths.ciderPlugins.entries()) {
+    // Only refresh an older Cider profile that already has the plugin.
+    if (index > 0 && !(await exists(ciderPlugin))) continue;
+    await rm(ciderPlugin, { force: true, recursive: true });
+    await mkdir(ciderPlugin, { recursive: true });
+    await run(
+      [
+        "unzip",
+        "-q",
+        "-o",
+        join(options.source, `klyric-cider-plugin-${version}.zip`),
+        "-d",
+        ciderPlugin,
+      ],
+      { cwd: options.source },
+    );
+  }
   await run([
     "kpackagetool6",
     "--type",
     "Plasma/Applet",
     "--upgrade",
-    join(options.source, `klyric-plasmoid-${RELEASE_VERSION}.plasmoid`),
+    join(options.source, `klyric-plasmoid-${version}.plasmoid`),
   ]);
   await run(["systemctl", "--user", "daemon-reload"]);
-  await run([
-    "systemctl",
-    "--user",
-    "enable",
-    "--now",
-    "klyric-bridge.service",
-  ]);
+  await run(["systemctl", "--user", "enable", "klyric-bridge.service"]);
+  await run(["systemctl", "--user", "restart", "klyric-bridge.service"]);
   if (process.env.KLYRIC_INSTALL_SKIP_HEALTHCHECK !== "1") {
     await verifyBridgeHealth();
   }
@@ -155,7 +224,7 @@ export async function installLocal(options: InstallOptions): Promise<void> {
     throw new Error("Could not generate or confirm the publisher token.");
   }
   console.info(
-    "KLyric is installed. Configure Cider with the bridge token, then add the widget from the Plasma panel menu.",
+    "KLyric is installed. Restart Cider, enable KLyric in its plugin settings, and paste the token from `klyric-bridge token show` when asked. Then add the widget from the Plasma panel menu.",
   );
 }
 
@@ -194,7 +263,10 @@ export async function uninstallLocal(purge: boolean): Promise<void> {
     PLASMOID_ID,
   ]);
   await rm(paths.bridge, { force: true });
-  await rm(paths.ciderPlugin, { force: true, recursive: true });
+  for (const ciderPlugin of paths.ciderPlugins)
+    await rm(ciderPlugin, { force: true, recursive: true });
+  await rm(paths.cli, { force: true });
+  await rm(paths.managedRoot, { force: true, recursive: true });
   if (purge)
     await rm(join(paths.configHome, "klyric"), {
       force: true,

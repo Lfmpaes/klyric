@@ -41,6 +41,13 @@ klyric-bridge token rotate
 Rotating a token immediately invalidates the prior one. Publishers send the
 current token in `Authorization: Bearer <token>`.
 
+## Browser origins
+
+Cider 4 loads its interface from a loopback HTTP origin and enforces CORS. The
+bridge answers CORS checks on `/health` and on `/v1/state` writes for loopback
+origins only. Writes still require the token. `GET /v1/state` sends no CORS
+headers, so web pages cannot read lyrics through it.
+
 ## HTTP and WebSocket API
 
 - `POST /v1/state`: authenticated JSON state publication. It returns `202` for

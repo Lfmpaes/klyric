@@ -7,10 +7,14 @@ import {
   localPaths,
   parseInstallOptions,
   parseUninstallOptions,
+  releaseVersion,
   uninstallLocal,
   verifyBridgeHealth,
 } from "../scripts/local-installation";
+import { downloadLatestRelease } from "../scripts/release-download";
 import { checkEnvironment } from "../scripts/verify-environment";
+
+const VERSION = (await Bun.file("package.json").json()).version as string;
 
 let releaseQueue: Promise<void> = Promise.resolve();
 
@@ -23,6 +27,23 @@ function withReleaseLock<T>(operation: () => Promise<T>): Promise<T> {
   return previous.then(operation).finally(() => release?.());
 }
 
+function serveOnAvailablePort(
+  fetch: (request: Request) => Response | Promise<Response>,
+): ReturnType<typeof Bun.serve> {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    try {
+      return Bun.serve({
+        hostname: "127.0.0.1",
+        port: 40_000 + Math.floor(Math.random() * 20_000),
+        fetch,
+      });
+    } catch (error) {
+      if (attempt === 19) throw error;
+    }
+  }
+  throw new Error("Could not allocate a loopback test port.");
+}
+
 test("installer resolves XDG destinations without touching user settings", () => {
   const paths = localPaths({
     HOME: "/home/tester",
@@ -33,9 +54,26 @@ test("installer resolves XDG destinations without touching user settings", () =>
   });
 
   expect(paths.bridge).toBe("/tmp/bin/klyric-bridge");
+  expect(paths.cli).toBe("/tmp/bin/klyric");
+  expect(paths.managedRoot).toBe("/tmp/data/klyric/installer");
   expect(paths.service).toBe("/tmp/config/systemd/user/klyric-bridge.service");
-  expect(paths.ciderPlugin).toBe("/tmp/cider/plugins/dev.luizpaes.klyric");
+  expect(paths.ciderPlugins).toEqual([
+    "/tmp/cider/plugins/dev.luizpaes.klyric",
+  ]);
+  expect(localPaths({ HOME: "/home/tester" }).ciderPlugins).toEqual([
+    "/home/tester/.config/cider/plugins/dev.luizpaes.klyric",
+    "/home/tester/.config/sh.cider.genten/plugins/dev.luizpaes.klyric",
+  ]);
   expect(paths.plasmoid).toBe("/tmp/data/plasma/plasmoids/dev.luizpaes.klyric");
+});
+
+test("installer takes artifact versions from the target release", async () => {
+  const source = join("/tmp", `klyric-version-test-${crypto.randomUUID()}`);
+  await mkdir(source, { recursive: true });
+  await Bun.write(join(source, "package.json"), '{"version":"9.8.7"}');
+  expect(await releaseVersion(source)).toBe("9.8.7");
+  await Bun.write(join(source, "package.json"), '{"version":"../9.8.7"}');
+  expect(releaseVersion(source)).rejects.toThrow("package.json");
 });
 
 test("installer accepts explicit artifact sources and uninstall accepts only purge", () => {
@@ -50,6 +88,21 @@ test("installer accepts explicit artifact sources and uninstall accepts only pur
   expect(parseUninstallOptions([])).toBe(false);
   expect(parseUninstallOptions(["--purge"])).toBe(true);
   expect(() => parseUninstallOptions(["--force"])).toThrow();
+});
+
+test("management CLI reports invalid commands without a stack trace", async () => {
+  const child = Bun.spawn(
+    [process.execPath, "run", "scripts/klyric.ts", "nope"],
+    {
+      stderr: "pipe",
+      stdout: "pipe",
+    },
+  );
+  const stderr = await new Response(child.stderr).text();
+  expect(await child.exited).toBe(1);
+  expect(stderr).toContain("Unknown command: nope");
+  expect(stderr).toContain("klyric update");
+  expect(stderr).not.toContain("at main");
 });
 
 test("environment checks honor the supplied executable search path", () => {
@@ -77,7 +130,12 @@ test(
       await mkdir(shim, { recursive: true });
       for (const command of ["systemctl", "kpackagetool6"]) {
         const path = join(shim, command);
-        await Bun.write(path, "#!/bin/sh\nexit 0\n");
+        await Bun.write(
+          path,
+          command === "systemctl"
+            ? `#!/bin/sh\nprintf '%s\\n' "$*" >> "${join(root, "systemctl.log")}"\nexit 0\n`
+            : "#!/bin/sh\nexit 0\n",
+        );
         await chmod(path, 0o755);
       }
       const previous = { ...process.env };
@@ -85,7 +143,7 @@ test(
         HOME: root,
         KLYRIC_CIDER_PLUGIN_HOME: join(root, "cider", "plugins"),
         KLYRIC_INSTALL_SKIP_HEALTHCHECK: "1",
-        PATH: `${shim}:/usr/bin:/bin`,
+        PATH: `${dirname(process.execPath)}:${shim}:/usr/bin:/bin`,
         XDG_BIN_HOME: join(root, "bin-home"),
         XDG_CONFIG_HOME: join(root, "config"),
         XDG_CURRENT_DESKTOP: "KDE",
@@ -95,19 +153,72 @@ test(
         const paths = localPaths();
         await installLocal({ dryRun: false, source: defaultReleaseSource() });
         expect(await Bun.file(paths.bridge).exists()).toBe(true);
+        expect(await Bun.file(paths.cli).exists()).toBe(true);
         expect(
-          await Bun.file(join(paths.ciderPlugin, "plugin.js")).exists(),
+          await Bun.file(
+            join(paths.managedRoot, "scripts", "klyric.ts"),
+          ).exists(),
+        ).toBe(true);
+        expect(
+          await Bun.file(join(paths.ciderPlugins[0], "plugin.js")).exists(),
         ).toBe(true);
         const tokenPath = join(paths.configHome, "klyric", "publisher-token");
         expect(await Bun.file(tokenPath).exists()).toBe(true);
+        const serviceCalls = await Bun.file(join(root, "systemctl.log")).text();
+        expect(serviceCalls).toContain("--user enable klyric-bridge.service");
+        expect(serviceCalls).toContain("--user restart klyric-bridge.service");
+        const version = Bun.spawn([paths.cli, "version"], {
+          env: process.env,
+          stdout: "pipe",
+        });
+        expect((await new Response(version.stdout).text()).trim()).toBe(
+          VERSION,
+        );
+        expect(await version.exited).toBe(0);
+        const help = Bun.spawn([paths.cli, "help"], {
+          env: process.env,
+          stdout: "pipe",
+        });
+        expect(await new Response(help.stdout).text()).toContain(
+          "klyric uninstall [--purge]",
+        );
+        expect(await help.exited).toBe(0);
         const tokenBeforeUpgrade = await Bun.file(tokenPath).text();
-        await installLocal({ dryRun: false, source: defaultReleaseSource() });
+        const runningBridge = Bun.spawn(
+          [
+            paths.bridge,
+            "--port",
+            String(40_000 + Math.floor(Math.random() * 20_000)),
+          ],
+          {
+            env: process.env,
+            stderr: "ignore",
+            stdout: "ignore",
+          },
+        );
+        try {
+          await Bun.sleep(100);
+          await installLocal({ dryRun: false, source: defaultReleaseSource() });
+        } finally {
+          runningBridge.kill();
+          await runningBridge.exited;
+        }
         expect(await Bun.file(tokenPath).text()).toBe(tokenBeforeUpgrade);
         expect(await readFile(paths.service, "utf8")).toContain(
           `ExecStart=${paths.bridge}`,
         );
-        await uninstallLocal(false);
+        const uninstall = Bun.spawn([paths.cli, "uninstall"], {
+          env: process.env,
+          stderr: "inherit",
+          stdout: "pipe",
+        });
+        expect(await new Response(uninstall.stdout).text()).toContain(
+          "Settings were preserved",
+        );
+        expect(await uninstall.exited).toBe(0);
         expect(await Bun.file(paths.bridge).exists()).toBe(false);
+        expect(await Bun.file(paths.cli).exists()).toBe(false);
+        expect(await Bun.file(paths.managedRoot).exists()).toBe(false);
         expect(await Bun.file(tokenPath).exists()).toBe(true);
         await uninstallLocal(true);
         expect(await Bun.file(join(paths.configHome, "klyric")).exists()).toBe(
@@ -124,17 +235,61 @@ test(
 );
 
 test("post-install health check accepts a running loopback bridge", async () => {
-  const server = Bun.serve({
-    hostname: "127.0.0.1",
-    port: 40_000 + Math.floor(Math.random() * 20_000),
-    fetch() {
-      return new Response(null, { status: 204 });
-    },
+  const server = serveOnAvailablePort(() => {
+    return new Response(null, { status: 204 });
   });
   try {
     await verifyBridgeHealth(`http://127.0.0.1:${server.port}/health`);
   } finally {
     server.stop(true);
+  }
+});
+
+test("release downloader uses API-provided assets and verifies checksums", async () => {
+  const root = join("/tmp", `klyric-download-test-${crypto.randomUUID()}`);
+  const source = join(root, `klyric-${VERSION}`);
+  const archive = join(root, `klyric-${VERSION}.tar.gz`);
+  await mkdir(source, { recursive: true });
+  await Bun.write(join(source, "marker.txt"), "verified\n");
+  await run(["tar", "-C", root, "-czf", archive, `klyric-${VERSION}`]);
+  const digest = new Bun.CryptoHasher("sha256")
+    .update(await Bun.file(archive).arrayBuffer())
+    .digest("hex");
+  const checksums = `${digest}  klyric-${VERSION}.tar.gz\n`;
+  let server: ReturnType<typeof Bun.serve>;
+  server = serveOnAvailablePort((request) => {
+    const path = new URL(request.url).pathname;
+    const base = `http://127.0.0.1:${server.port}`;
+    if (path === "/repos/test/klyric/releases/latest")
+      return Response.json({
+        tag_name: `v${VERSION}`,
+        assets: [
+          {
+            name: `klyric-${VERSION}.tar.gz`,
+            browser_download_url: `${base}/assets/archive`,
+          },
+          {
+            name: "SHA256SUMS",
+            browser_download_url: `${base}/assets/checksums`,
+          },
+        ],
+      });
+    if (path === "/assets/archive") return new Response(Bun.file(archive));
+    if (path === "/assets/checksums") return new Response(checksums);
+    return new Response(null, { status: 404 });
+  });
+  try {
+    const destination = join(root, "download");
+    const extracted = await downloadLatestRelease(destination, {
+      apiBase: `http://127.0.0.1:${server.port}`,
+      repository: "test/klyric",
+    });
+    expect(await Bun.file(join(extracted, "marker.txt")).text()).toBe(
+      "verified\n",
+    );
+  } finally {
+    server.stop(true);
+    await rm(root, { force: true, recursive: true });
   }
 });
 
@@ -149,7 +304,7 @@ test(
         [
           "unzip",
           "-p",
-          join(release, "klyric-cider-plugin-0.1.0.zip"),
+          join(release, `klyric-cider-plugin-${VERSION}.zip`),
           "LICENSE",
         ],
         { stdout: "pipe" },
@@ -158,7 +313,7 @@ test(
         [
           "unzip",
           "-p",
-          join(release, "klyric-plasmoid-0.1.0.plasmoid"),
+          join(release, `klyric-plasmoid-${VERSION}.plasmoid`),
           "LICENSE",
         ],
         { stdout: "pipe" },
@@ -178,7 +333,7 @@ test(
       await run(["bun", "run", "package"]);
       const root = join("/tmp", `klyric-release-test-${crypto.randomUUID()}`);
       const shim = join(root, "bin");
-      const releaseRoot = join(root, "klyric-0.1.0");
+      const releaseRoot = join(root, `klyric-${VERSION}`);
       await mkdir(shim, { recursive: true });
       for (const command of ["systemctl", "kpackagetool6"]) {
         const path = join(shim, command);
@@ -191,7 +346,7 @@ test(
           "-C",
           root,
           "-xzf",
-          join(process.cwd(), "dist/release/klyric-0.1.0.tar.gz"),
+          join(process.cwd(), `dist/release/klyric-${VERSION}.tar.gz`),
         ]);
         const installed = Bun.spawn(
           [process.execPath, "run", "install:local", "--source", "."],

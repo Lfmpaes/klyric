@@ -41,6 +41,8 @@ describe("redacted capability inspection", () => {
         lyricDom: false,
         timedLyricsAvailable: true,
         playbackAudioElement: false,
+        playerStore: false,
+        hostLyricsClient: false,
       },
       detectedPaths: ["__PLUGINSYS__.stores.lyrics"],
     });

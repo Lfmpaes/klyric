@@ -315,6 +315,14 @@ export function parseKLyricState(
   const currentLine = parseLyricLine(state.currentLine, "currentLine");
   const previousLine = parseLyricLine(state.previousLine, "previousLine");
   const nextLine = parseLyricLine(state.nextLine, "nextLine");
+  const secondPreviousLine = parseLyricLine(
+    state.secondPreviousLine ?? null,
+    "secondPreviousLine",
+  );
+  const secondNextLine = parseLyricLine(
+    state.secondNextLine ?? null,
+    "secondNextLine",
+  );
   const hasLyrics = asBoolean(state.hasLyrics, "hasLyrics");
 
   if (lyricsKind === "unavailable" && hasLyrics) {
@@ -322,7 +330,11 @@ export function parseKLyricState(
   }
   if (
     lyricsKind === "unavailable" &&
-    (currentLine || previousLine || nextLine)
+    (currentLine ||
+      previousLine ||
+      nextLine ||
+      secondPreviousLine ||
+      secondNextLine)
   ) {
     return fail("Unavailable lyrics must not include lyric lines.");
   }
@@ -330,6 +342,14 @@ export function parseKLyricState(
   const positionMs = optionalNonNegativeSafeInteger(
     state.positionMs,
     "positionMs",
+  );
+  const trackHasLyrics = optionalBoolean(
+    state.trackHasLyrics,
+    "trackHasLyrics",
+  );
+  const lyricsPanelOpen = optionalBoolean(
+    state.lyricsPanelOpen,
+    "lyricsPanelOpen",
   );
   const result: KLyricState = {
     protocolVersion: parseProtocolVersion(
@@ -353,7 +373,12 @@ export function parseKLyricState(
     hasLyrics,
     stale: asBoolean(state.stale, "stale"),
   };
+  if (secondPreviousLine !== null)
+    result.secondPreviousLine = secondPreviousLine;
+  if (secondNextLine !== null) result.secondNextLine = secondNextLine;
   if (positionMs !== undefined) result.positionMs = positionMs;
+  if (trackHasLyrics !== undefined) result.trackHasLyrics = trackHasLyrics;
+  if (lyricsPanelOpen !== undefined) result.lyricsPanelOpen = lyricsPanelOpen;
   return result;
 }
 

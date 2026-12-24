@@ -10,6 +10,9 @@ export interface TimelineProvider {
   getPositionMs(): number;
   isPlaying(): boolean;
   subscribe(callback: () => void): () => void;
+  /** Loads the current track's lines before the source is selected. */
+  prepare?(): Promise<void>;
+  getTrackId?(): string | undefined;
 }
 
 export interface TimelineClock {
@@ -57,6 +60,7 @@ export class TimelineLyricsSource implements LyricsSource {
   ) {}
 
   async canStart(): Promise<boolean> {
+    await this.provider.prepare?.();
     const lines = this.sortedLines();
     return (
       lines.length > 0 && lines.every((line) => line.startTimeMs !== undefined)
@@ -74,6 +78,8 @@ export class TimelineLyricsSource implements LyricsSource {
     const emit = () => {
       this.cancelTimer();
       const lines = this.sortedLines();
+      if (lines.length === 0) return;
+      const trackId = this.provider.getTrackId?.();
       const positionMs = this.provider.getPositionMs();
       const currentIndex = findActiveLineIndex(lines, positionMs);
       const currentLine =
@@ -84,6 +90,7 @@ export class TimelineLyricsSource implements LyricsSource {
         currentLine,
         currentIndex,
         positionMs,
+        ...(trackId === undefined ? {} : { trackId }),
       });
 
       const nextLine =
