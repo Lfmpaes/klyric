@@ -8,10 +8,31 @@ only the current state in memory, and the widget renders it in your panel.
 
 ## Screenshots
 
+### In the taskbar
+
+The current line follows the song, next to the album cover.
+
+**There Was a Time**, Guns N' Roses
+
+![KLyric in the Plasma taskbar with There Was a Time by Guns N' Roses](docs/screenshots/taskbar-there-was-a-time.png)
+
+**Ritual**, The Warning
+
+![KLyric in the Plasma taskbar with Ritual by The Warning](docs/screenshots/taskbar-ritual.png)
+
+**Dirty Water**, Foo Fighters
+
+![KLyric in the Plasma taskbar with Dirty Water by Foo Fighters](docs/screenshots/taskbar-dirty-water.png)
+
+### Popup
+
+Click the widget to see the lines around the current one.
+
+![KLyric popup open above the Plasma taskbar with Ritual by The Warning](docs/screenshots/desktop-ritual.png)
+
 | There Was a Time | Ritual | Dirty Water |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/popup-there-was-a-time.png" alt="KLyric popup showing There Was a Time by Guns N' Roses" width="270"> | <img src="docs/screenshots/popup-ritual.png" alt="KLyric popup showing Ritual by The Warning" width="270"> | <img src="docs/screenshots/popup-dirty-water.png" alt="KLyric popup showing Dirty Water by Foo Fighters" width="270"> |
-| <img src="docs/screenshots/panel-there-was-a-time.png" alt="KLyric panel showing There Was a Time by Guns N' Roses" width="270"> | <img src="docs/screenshots/panel-ritual.png" alt="KLyric panel showing Ritual by The Warning" width="270"> | <img src="docs/screenshots/panel-dirty-water.png" alt="KLyric panel showing Dirty Water by Foo Fighters" width="270"> |
+| <img src="docs/screenshots/popup-there-was-a-time.png" alt="KLyric popup with There Was a Time by Guns N' Roses" width="270"> | <img src="docs/screenshots/popup-ritual.png" alt="KLyric popup with Ritual by The Warning" width="270"> | <img src="docs/screenshots/popup-dirty-water.png" alt="KLyric popup with Dirty Water by Foo Fighters" width="270"> |
 
 ## Features
 
