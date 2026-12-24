@@ -3,7 +3,11 @@ import {
   PROTOCOL_VERSION,
   type SourceKind,
 } from "@klyric/protocol";
-import type { RawLyricLine, RawLyricsSnapshot } from "../cider/lyrics";
+import {
+  findActiveLineIndex,
+  type RawLyricLine,
+  type RawLyricsSnapshot,
+} from "../cider/lyrics";
 import type { PlaybackSnapshot } from "../cider/PlaybackSource";
 
 export type PluginPhase =
@@ -84,8 +88,23 @@ export class PluginStateMachine {
       this.trackLoading = snapshot.track !== null;
       this.lineStale = snapshot.track !== null;
     } else if (positionJumped) {
-      this.lyrics = null;
-      this.lineStale = true;
+      const lyrics = this.lyrics;
+      if (
+        lyrics !== null &&
+        isTimed(lyrics) &&
+        snapshot.positionMs !== undefined
+      ) {
+        // A complete timeline already answers where the seek landed.
+        const index = findActiveLineIndex(lyrics.lines, snapshot.positionMs);
+        this.lyrics = {
+          ...lyrics,
+          currentIndex: index,
+          currentLine: index === null ? null : (lyrics.lines[index] ?? null),
+        };
+      } else {
+        this.lyrics = null;
+        this.lineStale = true;
+      }
     }
     if (snapshot.status === "stopped") {
       this.lyrics = null;
@@ -217,8 +236,16 @@ function neighbor(
   index: number | null,
   offset: -1 | 1,
 ) {
-  if (index === null) return null;
+  // Before the first timed line there is still a line to look forward to.
+  if (index === null) return offset === 1 ? toLine(lines[0] ?? null) : null;
   return toLine(lines[index + offset] ?? null);
+}
+
+function isTimed(lyrics: RawLyricsSnapshot): boolean {
+  return (
+    lyrics.source === "timeline" &&
+    lyrics.lines.every((line) => line.startTimeMs !== undefined)
+  );
 }
 
 function toLine(line: RawLyricLine | null) {

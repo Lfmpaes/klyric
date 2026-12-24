@@ -61,7 +61,7 @@ export function normalizeSettings(value: unknown): PluginSettings {
   const bridgePort = validPort(record.bridgePort)
     ? record.bridgePort
     : DEFAULT_PLUGIN_SETTINGS.bridgePort;
-  const publisherToken = validToken(record.publisherToken)
+  const publisherToken = isPublisherToken(record.publisherToken)
     ? record.publisherToken
     : "";
   const sourcePreference = validSourcePreference(record.sourcePreference)
@@ -115,7 +115,7 @@ function validPort(value: unknown): value is number {
   );
 }
 
-function validToken(value: unknown): value is string {
+export function isPublisherToken(value: unknown): value is string {
   return typeof value === "string" && /^[A-Za-z0-9_-]{43}$/u.test(value);
 }
 

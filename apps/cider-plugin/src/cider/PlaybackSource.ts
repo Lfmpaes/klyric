@@ -1,4 +1,17 @@
 import type { PlaybackStatus, TrackIdentity } from "@klyric/protocol";
+import {
+  type CiderPlayerStore,
+  findLyricsHost,
+  findPlayerStore,
+  nowPlayingItem,
+  read,
+  storeIsPlaying,
+  storePositionMs,
+} from "./CiderHost";
+
+const STORE_POLL_MS = 1_000;
+const POSITION_REPORT_MS = 1_000;
+const POSITION_JUMP_MS = 750;
 
 export interface PlaybackSnapshot {
   status: PlaybackStatus;
@@ -39,6 +52,16 @@ export interface PlaybackEnvironment {
   document: Document;
   getMusicKit(): MusicKitApi | undefined;
   createObserver(callback: MutationCallback): MutationObserver;
+  /** Cider 4 player store; absent on hosts that still ship MusicKit.js. */
+  getPlayerStore?(): CiderPlayerStore | undefined;
+  /** Whether lyrics can be loaded without Cider's Lyrics view. */
+  hasLyricsClient?(): boolean;
+  now?(): number;
+  setInterval?(
+    callback: () => void,
+    delayMs: number,
+  ): ReturnType<typeof setInterval>;
+  clearInterval?(timer: ReturnType<typeof setInterval>): void;
 }
 
 function browserEnvironment(): PlaybackEnvironment {
@@ -49,12 +72,17 @@ function browserEnvironment(): PlaybackEnvironment {
         | MusicKitApi
         | undefined,
     createObserver: (callback) => new MutationObserver(callback),
+    getPlayerStore: () => findPlayerStore(globalThis),
+    hasLyricsClient: () => findLyricsHost(globalThis) !== undefined,
+    now: () => performance.now(),
+    setInterval: (callback, delayMs) => setInterval(callback, delayMs),
+    clearInterval: (timer) => clearInterval(timer),
   };
 }
 
 /**
- * Normalizes the documented MusicKit surface and the guarded renderer audio
- * element. The audio element is used only for event delivery and position
+ * Normalizes Cider 4's player store or, on older hosts, the MusicKit surface
+ * and the guarded renderer audio element. The audio element is used only for event delivery and position
  * fallback; no host state is mutated.
  */
 export class PlaybackSource implements PlaybackObserver {
@@ -62,6 +90,7 @@ export class PlaybackSource implements PlaybackObserver {
   private cleanup: (() => void) | undefined;
   private observer: MutationObserver | undefined;
   private lastIdentity: string | undefined;
+  private storeCleanup: (() => void) | undefined;
 
   public constructor(
     private readonly environment: PlaybackEnvironment = browserEnvironment(),
@@ -109,7 +138,12 @@ export class PlaybackSource implements PlaybackObserver {
       emit();
     };
 
+    context.signal.addEventListener("abort", () => this.stop(), { once: true });
+    if (this.attachStore(context)) return;
+
     this.observer = this.environment.createObserver(() => {
+      // The player store can appear after plugins load.
+      if (this.attachStore(context)) return;
       attachAudio();
       emit();
     });
@@ -117,18 +151,94 @@ export class PlaybackSource implements PlaybackObserver {
       childList: true,
       subtree: true,
     });
-    context.signal.addEventListener("abort", () => this.stop(), { once: true });
     attachAudio();
     emit();
   }
 
   public stop(): void {
+    this.storeCleanup?.();
+    this.storeCleanup = undefined;
     this.cleanup?.();
     this.cleanup = undefined;
     this.audio = null;
     this.observer?.disconnect();
     this.observer = undefined;
     this.lastIdentity = undefined;
+  }
+
+  private attachStore(context: PlaybackSourceContext): boolean {
+    const store = this.environment.getPlayerStore?.();
+    if (store === undefined) return false;
+    this.stop();
+    const now = this.environment.now ?? (() => performance.now());
+    let queued = false;
+    let stopped = false;
+    let identity: string | undefined;
+    let reported = { positionMs: 0, at: 0, playing: false };
+    const emit = () => {
+      queued = false;
+      if (stopped) return;
+      try {
+        const snapshot = this.readStore(store);
+        const { positionMs = 0, ...rest } = snapshot;
+        const nextIdentity = JSON.stringify(rest);
+        const at = now();
+        const elapsed = reported.playing ? at - reported.at : 0;
+        const drift = Math.abs(positionMs - (reported.positionMs + elapsed));
+        const due = reported.playing && elapsed >= POSITION_REPORT_MS;
+        // The store can change many times per second. Report transitions and
+        // seeks at once, and ordinary progress about once per second.
+        if (nextIdentity === identity && drift < POSITION_JUMP_MS && !due)
+          return;
+        identity = nextIdentity;
+        reported = { positionMs, at, playing: snapshot.status === "playing" };
+        context.onSnapshot(snapshot);
+      } catch (error) {
+        context.onError(
+          error instanceof Error ? error : new Error("Playback read failed"),
+        );
+      }
+    };
+    const schedule = () => {
+      if (queued || stopped) return;
+      queued = true;
+      queueMicrotask(emit);
+    };
+    const unsubscribe = store.$subscribe(schedule, {
+      detached: true,
+      flush: "sync",
+    });
+    // Queue edits can replace the current item without a store notification.
+    const timer = this.environment.setInterval?.(emit, STORE_POLL_MS);
+    this.storeCleanup = () => {
+      stopped = true;
+      unsubscribe?.();
+      if (timer !== undefined) this.environment.clearInterval?.(timer);
+    };
+    emit();
+    return true;
+  }
+
+  private readStore(store: CiderPlayerStore): PlaybackSnapshot {
+    const item = nowPlayingItem(store);
+    const track = normalizeTrack(item);
+    const snapshot: PlaybackSnapshot = {
+      status: storeStatus(store, track),
+      track,
+    };
+    const timeSynced = item?.attributes?.hasTimeSyncedLyrics;
+    const trackHasLyrics =
+      typeof timeSynced === "boolean"
+        ? timeSynced
+        : trackLyricsAvailability(item);
+    if (trackHasLyrics !== undefined) snapshot.trackHasLyrics = trackHasLyrics;
+    // The panel only matters when the rendered lyrics are the sole source.
+    if (this.environment.hasLyricsClient?.() !== true)
+      snapshot.lyricsPanelOpen =
+        this.environment.document.querySelector(".lyric-view-content") !== null;
+    const positionMs = storePositionMs(store);
+    if (positionMs !== undefined) snapshot.positionMs = positionMs;
+    return snapshot;
   }
 
   private read(): PlaybackSnapshot {
@@ -163,7 +273,9 @@ export function normalizeTrack(
   if (item === undefined || item === null) return null;
   const attributes = item.attributes ?? {};
   const track: TrackIdentity = {};
-  const id = text(item.id) ?? text(attributes.playParamsId);
+  const id =
+    text(typeof item.id === "number" ? String(item.id) : item.id) ??
+    text(attributes.playParamsId);
   const title = text(attributes.name) ?? text(attributes.title);
   const artist = text(attributes.artistName) ?? text(attributes.artist);
   const album = text(attributes.albumName) ?? text(attributes.album);
@@ -190,6 +302,17 @@ export function trackLyricsAvailability(
     if (typeof attributes[key] === "boolean") return attributes[key];
   }
   return undefined;
+}
+
+function storeStatus(
+  store: CiderPlayerStore,
+  track: TrackIdentity | null,
+): PlaybackStatus {
+  if (track === null) return "stopped";
+  if (storeIsPlaying(store)) return "playing";
+  const state = read(store, "state");
+  if (state === "loading" || state === "buffering") return "loading";
+  return state === "stopped" ? "stopped" : "paused";
 }
 
 function normalizeStatus(

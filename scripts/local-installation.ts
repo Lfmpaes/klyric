@@ -94,8 +94,20 @@ async function replaceExecutable(
   }
 }
 
+/** An older installed CLI can install a newer release, so ask the target. */
+export async function releaseVersion(source: string): Promise<string> {
+  const manifest = Bun.file(join(source, "package.json"));
+  const version: unknown = (await manifest.exists())
+    ? (await manifest.json())?.version
+    : undefined;
+  if (typeof version !== "string" || !/^\d+\.\d+\.\d+[\w.-]*$/u.test(version))
+    throw new Error("Release artifact is missing: package.json");
+  return version;
+}
+
 export async function installLocal(options: InstallOptions): Promise<void> {
   const paths = localPaths();
+  const version = await releaseVersion(options.source);
   const required = [
     "klyric-bridge",
     "klyric-bridge.service",
@@ -106,8 +118,8 @@ export async function installLocal(options: InstallOptions): Promise<void> {
     "scripts/release-download.ts",
     "scripts/release-utils.ts",
     "scripts/verify-environment.ts",
-    `klyric-cider-plugin-${RELEASE_VERSION}.zip`,
-    `klyric-plasmoid-${RELEASE_VERSION}.plasmoid`,
+    `klyric-cider-plugin-${version}.zip`,
+    `klyric-plasmoid-${version}.plasmoid`,
   ];
   for (const filename of required) {
     if (!(await exists(join(options.source, filename)))) {
@@ -169,7 +181,7 @@ export async function installLocal(options: InstallOptions): Promise<void> {
       "unzip",
       "-q",
       "-o",
-      join(options.source, `klyric-cider-plugin-${RELEASE_VERSION}.zip`),
+      join(options.source, `klyric-cider-plugin-${version}.zip`),
       "-d",
       paths.ciderPlugin,
     ],
@@ -180,7 +192,7 @@ export async function installLocal(options: InstallOptions): Promise<void> {
     "--type",
     "Plasma/Applet",
     "--upgrade",
-    join(options.source, `klyric-plasmoid-${RELEASE_VERSION}.plasmoid`),
+    join(options.source, `klyric-plasmoid-${version}.plasmoid`),
   ]);
   await run(["systemctl", "--user", "daemon-reload"]);
   await run(["systemctl", "--user", "enable", "klyric-bridge.service"]);

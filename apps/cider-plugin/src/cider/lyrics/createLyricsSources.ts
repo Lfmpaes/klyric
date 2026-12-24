@@ -1,5 +1,7 @@
 import type { SourcePreference } from "../../settings/PluginSettings";
+import { findLyricsHost, findPlayerStore } from "../CiderHost";
 import { DomLyricsSource } from "./DomLyricsSource";
+import { HostTimelineProvider } from "./HostTimelineProvider";
 import { InternalStoreLyricsSource } from "./InternalStoreLyricsSource";
 import type { LyricsSource } from "./LyricsSource";
 import {
@@ -11,7 +13,7 @@ import {
   type TimelineProvider,
 } from "./TimelineLyricsSource";
 
-/** Builds only capability-gated adapters in the documented Phase 1 priority. */
+/** Builds only capability-gated adapters in the documented priority. */
 export function createLyricsSources(
   root: unknown,
   documentRoot: Document,
@@ -40,7 +42,12 @@ function findTimelineProvider(root: unknown): TimelineProvider | undefined {
   if (!isRecord(root)) return undefined;
   const pluginKit = isRecord(root.PluginKit) ? root.PluginKit : undefined;
   const candidate = pluginKit?.lyricsTimeline;
-  return isTimelineProvider(candidate) ? candidate : undefined;
+  if (isTimelineProvider(candidate)) return candidate;
+  const store = findPlayerStore(root);
+  const host = findLyricsHost(root);
+  return store !== undefined && host !== undefined
+    ? new HostTimelineProvider(store, host)
+    : undefined;
 }
 
 function isPublicLyricsApi(value: unknown): value is PublicLyricsApi {

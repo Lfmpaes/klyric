@@ -1,4 +1,5 @@
 import { KLyricPlugin } from "./application/KLyricPlugin";
+import { requestPublisherToken } from "./cider/TokenPrompt";
 import { runCapabilityInspection } from "./diagnostics/CapabilityInspectionTool";
 import { Diagnostics } from "./diagnostics/Diagnostics";
 import { BridgeClient } from "./publisher/BridgeClient";
@@ -86,6 +87,7 @@ const plugin: CiderPluginContext = {
     runtime.diagnostics = diagnostics;
     runtime.setup = (async () => {
       await runtime.instance?.teardown();
+      await requestPublisherToken(globalThis, settingsStore);
       const instance = new KLyricPlugin({
         diagnostics,
         onError: (error) => console.warn("[KLyric] observer error", error.name),

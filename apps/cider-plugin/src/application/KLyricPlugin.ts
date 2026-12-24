@@ -385,7 +385,7 @@ export class KLyricPlugin {
   }
 
   private lyricsRetryDelaysMs(): readonly number[] {
-    return this.dependencies.lyricsRetryDelaysMs ?? [500, 1_000, 2_000];
+    return this.dependencies.lyricsRetryDelaysMs ?? [500, 1_000, 2_000, 5_000];
   }
 
   private report(error: Error): void {

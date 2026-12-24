@@ -213,3 +213,40 @@ describe("bridge state lifecycle", () => {
     socket.close();
   });
 });
+
+test("allows only loopback browser origins on the publisher routes", async () => {
+  const { baseUrl, token } = await startTestBridge();
+  const origin = "http://127.0.0.1:10767";
+  const preflight = await fetch(`${baseUrl}/v1/state`, {
+    method: "OPTIONS",
+    headers: { origin, "access-control-request-method": "POST" },
+  });
+  expect(preflight.status).toBe(204);
+  expect(preflight.headers.get("access-control-allow-origin")).toBe(origin);
+
+  const published = await fetch(`${baseUrl}/v1/state`, {
+    method: "POST",
+    headers: {
+      origin,
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(state(1)),
+  });
+  expect(published.status).toBe(202);
+  expect(published.headers.get("access-control-allow-origin")).toBe(origin);
+
+  for (const foreign of [
+    "https://example.com",
+    "http://127.0.0.1.example.com",
+    "null",
+  ]) {
+    const denied = await fetch(`${baseUrl}/v1/state`, {
+      method: "OPTIONS",
+      headers: { origin: foreign },
+    });
+    expect(denied.status).toBe(403);
+  }
+  const read = await fetch(`${baseUrl}/v1/state`, { headers: { origin } });
+  expect(read.headers.get("access-control-allow-origin")).toBeNull();
+});
