@@ -5,7 +5,8 @@
 - Allocate a stable lyric viewport with explicit minimum, preferred, and maximum width hints.
 - Keep lyric changes from resizing the panel for each line.
 - Preserve complete validated lyric text in protocol state; constrain only the visual presentation.
-- Elide long lines visually rather than truncating or rewriting protocol data.
+- Pan a line that does not fit from its start to its end before the next line begins.
+- Elide it visually only when scrolling or animations are turned off; never truncate protocol data.
 - Keep the music icon visible and order it according to the configured alignment.
 
 ## Vertical panels

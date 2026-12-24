@@ -7,8 +7,8 @@ This release makes KLyric work with Cider 4 and redesigns the widget.
 - Cider 4 support. Lyrics no longer need Cider's Lyrics view to be open.
 - The installer uses Cider 4's plugin folder.
 - KLyric asks for the bridge token inside Cider when it is missing or rejected.
-- New panel layout with album artwork, sliding line changes, and scrolling for
-  lines that do not fit.
+- New panel layout with album artwork, sliding line changes, and scrolling from
+  start to end for lines that do not fit.
 - New popup with the song, the previous, current, and next lines, and progress.
 - Reorganized widget settings.
 - Opening the popup no longer clears the current line.

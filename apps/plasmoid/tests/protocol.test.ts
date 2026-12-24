@@ -24,6 +24,10 @@ interface FormattingLibrary {
     size: number,
   ): string;
   timeText(milliseconds: number): string;
+  panTiming(
+    distance: number,
+    availableMs: number,
+  ): { lead: number; travel: number };
   fallbackText(
     state: Record<string, unknown> | null,
     configuration: Record<string, unknown>,
@@ -51,7 +55,7 @@ function loadFormattingLibrary(): FormattingLibrary {
   const createLibrary = new Function(
     "i18n",
     "i18np",
-    `${source}\nreturn { displayResult: displayResult, artworkSource: artworkSource, timeText: timeText, fallbackText: fallbackText };`,
+    `${source}\nreturn { displayResult: displayResult, artworkSource: artworkSource, timeText: timeText, panTiming: panTiming, fallbackText: fallbackText };`,
   ) as (
     i18n: (value: string) => string,
     i18np: (singular: string, plural: string, count: number) => string,
@@ -283,6 +287,19 @@ test("the QML formatting helper hides stale lines and long intros", () => {
   );
   expect(text({ currentLine: gap, previousLine: null })).toBe(title);
   expect(text({ currentLine: gap })).toBe("♪");
+});
+
+test("long lines finish panning before the next line starts", () => {
+  const { panTiming } = loadFormattingLibrary();
+  for (const availableMs of [300, 1_000, 2_500, 8_000]) {
+    for (const distance of [10, 300, 2_000]) {
+      const { lead, travel } = panTiming(distance, availableMs);
+      expect(travel).toBeGreaterThan(0);
+      expect(lead + travel).toBeLessThan(availableMs);
+    }
+  }
+  expect(panTiming(100, 8_000)).toEqual({ lead: 700, travel: 1_600 });
+  expect(panTiming(100, 0)).toEqual({ lead: 1_500, travel: 1_600 });
 });
 
 test("the QML formatting helper loads artwork only from Apple's CDN", () => {

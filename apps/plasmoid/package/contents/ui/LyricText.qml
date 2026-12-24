@@ -1,10 +1,11 @@
 import QtQuick
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
+import "js/Formatting.js" as Formatting
 
 /**
  * One changing lyric line. A new line slides in over the old one, and a line
- * wider than the available space pans once so that all of it can be read.
+ * wider than the available space pans to its end so that nothing is cut off.
  */
 Item {
     id: lyric
@@ -23,7 +24,10 @@ Item {
     readonly property bool rightToLeft: /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/.test(text)
     // Text.implicitWidth can shrink once a line is elided, so measure apart.
     readonly property real naturalWidth: Math.ceil(metrics.advanceWidth) + 2
-    readonly property bool overflowing: maximumLines === 1 && naturalWidth > width + 1
+    // Word wrapping wastes some width, so text that would barely fit pans too.
+    readonly property bool wrapped: maximumLines > 1 && naturalWidth <= width * maximumLines * 0.85
+    readonly property bool overflowing: !wrapped && naturalWidth > width + 1
+    readonly property var panTiming: Formatting.panTiming(Math.abs(panEnd - panStart), availableMs)
     readonly property bool panning: overflowing && scrollLongLines && animated
     readonly property real panStart: rightToLeft ? width - naturalWidth : 0
     readonly property real panEnd: rightToLeft ? 0 : width - naturalWidth
@@ -75,8 +79,8 @@ Item {
         property real panX: 0
         height: lyric.height
         textFormat: Text.PlainText
-        maximumLineCount: Math.max(1, lyric.maximumLines)
-        wrapMode: maximumLineCount > 1 ? Text.Wrap : Text.NoWrap
+        maximumLineCount: lyric.wrapped ? lyric.maximumLines : 1
+        wrapMode: lyric.wrapped ? Text.Wrap : Text.NoWrap
         verticalAlignment: Text.AlignVCenter
         horizontalAlignment: lyric.horizontalAlignment
         font.pixelSize: lyric.pixelSize
@@ -113,19 +117,25 @@ Item {
         easing.type: Easing.OutCubic
     }
 
+    // Always reaches the end before the next line. Text without a deadline, such
+    // as a song title, returns to its start and repeats.
     SequentialAnimation {
         id: pan
-        PauseAnimation { duration: 700 }
+        loops: lyric.availableMs > 0 ? 1 : Animation.Infinite
+        PauseAnimation { duration: lyric.panTiming.lead }
         NumberAnimation {
             target: front
             property: "panX"
             to: lyric.panEnd
-            // About 60 px/s, or faster when the next line comes sooner.
-            duration: {
-                var natural = Math.abs(lyric.panEnd - lyric.panStart) * 16
-                var limit = lyric.availableMs > 0 ? Math.max(500, lyric.availableMs - 1300) : natural
-                return Math.min(natural, limit)
-            }
+            duration: lyric.panTiming.travel
+            easing.type: Easing.InOutSine
+        }
+        PauseAnimation { duration: lyric.availableMs > 0 ? 0 : 2000 }
+        NumberAnimation {
+            target: front
+            property: "panX"
+            to: lyric.availableMs > 0 ? lyric.panEnd : lyric.panStart
+            duration: lyric.availableMs > 0 ? 0 : 600
             easing.type: Easing.InOutSine
         }
     }

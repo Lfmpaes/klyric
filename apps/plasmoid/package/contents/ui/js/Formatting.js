@@ -61,6 +61,16 @@ function artworkSource(state, configuration, size) {
     return url.replace("{w}", size).replace("{h}", size).replace("{c}", "bb").replace("{f}", "jpg")
 }
 
+/** Splits the time a long line has into a pause and a complete pass. */
+function panTiming(distance, availableMs) {
+    var natural = Math.round(distance * 16)
+    if (availableMs <= 0)
+        return { lead: 1500, travel: natural }
+    var lead = Math.min(700, Math.round(availableMs * 0.2))
+    var tail = Math.min(600, Math.round(availableMs * 0.2))
+    return { lead: lead, travel: Math.min(natural, availableMs - lead - tail) }
+}
+
 function timeText(milliseconds) {
     var seconds = Math.floor(Math.max(0, milliseconds) / 1000)
     var rest = seconds % 60

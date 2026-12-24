@@ -43,7 +43,7 @@ PlasmoidItem {
     readonly property int lineDurationMs: {
         var current = lyricState ? lyricState.currentLine : null
         var next = lyricState ? lyricState.nextLine : null
-        if (!current || current.startTimeMs === undefined || !next || next.startTimeMs === undefined)
+        if (!displayResult.isLyric || !current || current.startTimeMs === undefined || !next || next.startTimeMs === undefined)
             return 0
         return Math.max(0, next.startTimeMs - current.startTimeMs)
     }

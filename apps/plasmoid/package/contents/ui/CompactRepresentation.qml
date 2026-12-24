@@ -92,7 +92,7 @@ Item {
                 text: compact.displayText
                 emphasized: compact.displayIsLyric && !compact.paused
                 animated: compact.animationsEnabled && Kirigami.Units.longDuration > 1
-                scrollLongLines: compact.scrollLongLines && !compact.paused
+                scrollLongLines: compact.scrollLongLines
                 availableMs: compact.lineDurationMs
                 maximumLines: Math.max(1, Math.min(2, compact.visibleLines))
                 horizontalAlignment: compact.textAlignment

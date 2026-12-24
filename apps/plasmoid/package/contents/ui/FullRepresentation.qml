@@ -182,10 +182,11 @@ PlasmaExtras.Representation {
                     Layout.fillWidth: true
                     text: popup.displayText
                     textFormat: Text.PlainText
-                    font.pixelSize: Math.round(Kirigami.Theme.defaultFont.pixelSize * 1.5)
+                    // Very long lines step down in size instead of losing words.
+                    font.pixelSize: Math.round(Kirigami.Theme.defaultFont.pixelSize * (text.length > 160 ? 1 : text.length > 80 ? 1.2 : 1.5))
                     font.weight: Font.Bold
                     elide: Text.ElideRight
-                    maximumLineCount: 3
+                    maximumLineCount: 6
                     wrapMode: Text.Wrap
                     Accessible.name: i18n("Current lyric: %1", popup.displayText)
 
