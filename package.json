@@ -1,6 +1,6 @@
 {
   "name": "klyric",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -15,6 +15,7 @@
     "typecheck": "bun run --cwd apps/cider-plugin typecheck && bun run --cwd apps/bridge typecheck && bun run --cwd apps/plasmoid typecheck && bun run --cwd packages/protocol typecheck && bun run --cwd packages/test-utils typecheck",
     "test": "bun test",
     "test:extraction": "bun test apps/cider-plugin/tests",
+    "test:install": "sh tests/clean-install/run.sh",
     "package": "bun run scripts/package-release.ts",
     "install:local": "bun run scripts/install-local.ts",
     "uninstall": "bun run uninstall:local",

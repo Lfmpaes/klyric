@@ -1,6 +1,7 @@
 node_modules/
 .vercel/
 dist/
+/website/install.sh
 coverage/
 .DS_Store
 .env

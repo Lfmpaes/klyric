@@ -43,6 +43,15 @@ For QML changes, run `qmllint` on the affected files. The integration hardening
 test exercises plugin publication, the real loopback bridge, WebSocket delivery,
 and the plasmoid protocol parser with sanitized fixtures.
 
+The clean installation test needs Docker. It installs the packaged release as a new
+user on a system without KLyric, with the real `kpackagetool6` and user systemd, and
+covers reinstallation, `klyric update`, recovery, uninstall, and purge. CI runs it too.
+
+```bash
+bun run package
+bun run test:install
+```
+
 ## Required manual scenarios
 
 Release-critical runtime validation must cover:

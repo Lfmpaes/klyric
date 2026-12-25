@@ -117,7 +117,7 @@ const plugin: CiderPluginContext = {
       );
     });
   },
-  version: "0.2.0",
+  version: "0.2.1",
 };
 
 export default plugin;

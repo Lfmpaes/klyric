@@ -5,7 +5,7 @@ files or add a widget to a Plasma panel automatically.
 
 ## Requirements
 
-- Linux with KDE Plasma 6 and user systemd
+- Linux on x86_64 with KDE Plasma 6 and user systemd
 - Cider 4 (Cider 3.1.8 still works while its Lyrics view is open)
 - Bun 1.3.14 or newer
 - `curl`, `sha256sum`, `tar`, `unzip`, and `kpackagetool6`
@@ -21,10 +21,10 @@ bun run verify
 Install the latest GitHub Release:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Lfmpaes/klyric/main/install.sh | bash
+curl -fsSL https://klyric.luizpaes.dev/install.sh | bash
 ```
 
-The bootstrap then queries the
+That address serves `install.sh` from the repository root. The bootstrap queries the
 latest release, downloads the versioned archive and `SHA256SUMS`, verifies the
 archive checksum, and runs the bundled installer.
 A repeat installation upgrades managed components and preserves KLyric settings,
@@ -46,8 +46,8 @@ Defaults follow the XDG base directories:
 Cider 3 used `~/.config/sh.cider.genten/plugins/`. The installer refreshes a copy
 that already exists there and `uninstall` removes both.
 
-The `klyric update` command of v0.1.x cannot install a newer version. Upgrade
-from it with the install command above.
+The `klyric update` command of v0.1.x cannot install a newer version, and the one in
+v0.2.0 can hang on Bun 1.3.14. Upgrade from both with the install command above.
 
 ## First use and token handling
 
