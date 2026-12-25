@@ -9,6 +9,11 @@ if [ "$(uname -s)" != "Linux" ]; then
   exit 1
 fi
 
+if [ "$(uname -m)" != "x86_64" ]; then
+  printf 'KLyric is built for x86_64 only, not %s.\n' "$(uname -m)" >&2
+  exit 1
+fi
+
 for command in bun curl sha256sum tar unzip kpackagetool6 systemctl; do
   if ! command -v "$command" >/dev/null 2>&1; then
     printf 'Missing required command: %s\n' "$command" >&2

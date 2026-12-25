@@ -66,7 +66,7 @@ PlasmoidItem {
             type: "hello",
             protocolVersion: Protocol.PROTOCOL_VERSION,
             client: "plasmoid",
-            clientVersion: "0.2.0"
+            clientVersion: "0.2.1"
         }))
     }
 

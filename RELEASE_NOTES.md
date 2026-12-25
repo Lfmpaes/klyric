@@ -1,26 +1,26 @@
-# KLyric v0.2.0
+# KLyric v0.2.1
 
-This release makes KLyric work with Cider 4 and redesigns the widget.
+This release fixes installation on computers that never had KLyric.
 
-## Highlights
+## Fixes
 
-- Cider 4 support. Lyrics no longer need Cider's Lyrics view to be open.
-- The installer uses Cider 4's plugin folder.
-- KLyric asks for the bridge token inside Cider when it is missing or rejected.
-- New panel layout with album artwork, sliding line changes, and scrolling from
-  start to end for lines that do not fit.
-- New compact popup with the song, five lyric lines, and progress.
-- Reorganized widget settings.
-- Opening the popup no longer clears the current line.
-- `klyric update` can install a version newer than itself.
+- The first installation no longer stops with "Plugin dev.luizpaes.klyric is not
+  installed".
+- The bridge's configuration folder is created before its service starts.
+- `klyric update` no longer hangs on Bun 1.3.14.
+- `klyric uninstall` finishes when an installation is incomplete.
+- The installer stops with a clear message on computers that are not x86_64.
 
-## Upgrade notes
+## Install or upgrade
 
-- Upgrade from v0.1.x with the install command in `README.md`. The `klyric update`
-  command of those versions cannot install a newer release.
-- Enable KLyric again in Cider's plugin settings after moving to Cider 4.
-- The widget loads cover art from Apple's image CDN. **Show album artwork** turns
-  this off.
+The install command has a shorter address:
+
+```bash
+curl -fsSL https://klyric.luizpaes.dev/install.sh | bash
+```
+
+Use it to upgrade from v0.2.0 or earlier too, because the `klyric update` command
+of those versions can fail.
 
 ## Limitations
 

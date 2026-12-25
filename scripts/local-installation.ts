@@ -202,19 +202,19 @@ export async function installLocal(options: InstallOptions): Promise<void> {
       { cwd: options.source },
     );
   }
+  // kpackagetool6 refuses to upgrade a widget that is not installed yet.
+  const widgetInstalled = await exists(join(paths.plasmoid, "metadata.json"));
+  if (!widgetInstalled)
+    await rm(paths.plasmoid, { force: true, recursive: true });
   await run([
     "kpackagetool6",
     "--type",
     "Plasma/Applet",
-    "--upgrade",
+    widgetInstalled ? "--upgrade" : "--install",
     join(options.source, `klyric-plasmoid-${version}.plasmoid`),
   ]);
-  await run(["systemctl", "--user", "daemon-reload"]);
-  await run(["systemctl", "--user", "enable", "klyric-bridge.service"]);
-  await run(["systemctl", "--user", "restart", "klyric-bridge.service"]);
-  if (process.env.KLYRIC_INSTALL_SKIP_HEALTHCHECK !== "1") {
-    await verifyBridgeHealth();
-  }
+  // The sandboxed unit cannot start until its writable config folder exists,
+  // and creating the token creates that folder.
   const tokenCreation = Bun.spawn([paths.bridge, "token", "show"], {
     env: process.env,
     stderr: "inherit",
@@ -222,6 +222,12 @@ export async function installLocal(options: InstallOptions): Promise<void> {
   });
   if ((await tokenCreation.exited) !== 0) {
     throw new Error("Could not generate or confirm the publisher token.");
+  }
+  await run(["systemctl", "--user", "daemon-reload"]);
+  await run(["systemctl", "--user", "enable", "klyric-bridge.service"]);
+  await run(["systemctl", "--user", "restart", "klyric-bridge.service"]);
+  if (process.env.KLYRIC_INSTALL_SKIP_HEALTHCHECK !== "1") {
+    await verifyBridgeHealth();
   }
   console.info(
     "KLyric is installed. Restart Cider, enable KLyric in its plugin settings, and paste the token from `klyric-bridge token show` when asked. Then add the widget from the Plasma panel menu.",
@@ -246,22 +252,25 @@ export async function verifyBridgeHealth(
 
 export async function uninstallLocal(purge: boolean): Promise<void> {
   const paths = localPaths();
-  await run([
-    "systemctl",
-    "--user",
-    "disable",
-    "--now",
-    "klyric-bridge.service",
-  ]);
+  // An interrupted installation can lack the service or the widget.
+  if (await exists(paths.service))
+    await run([
+      "systemctl",
+      "--user",
+      "disable",
+      "--now",
+      "klyric-bridge.service",
+    ]);
   await rm(paths.service, { force: true });
   await run(["systemctl", "--user", "daemon-reload"]);
-  await run([
-    "kpackagetool6",
-    "--type",
-    "Plasma/Applet",
-    "--remove",
-    PLASMOID_ID,
-  ]);
+  if (await exists(join(paths.plasmoid, "metadata.json")))
+    await run([
+      "kpackagetool6",
+      "--type",
+      "Plasma/Applet",
+      "--remove",
+      PLASMOID_ID,
+    ]);
   await rm(paths.bridge, { force: true });
   for (const ciderPlugin of paths.ciderPlugins)
     await rm(ciderPlugin, { force: true, recursive: true });

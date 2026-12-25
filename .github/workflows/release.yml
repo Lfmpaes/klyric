@@ -20,6 +20,7 @@ jobs:
       - run: bun run test
       - run: bun run build
       - run: bun run package
+      - run: bun run test:install
       - name: Resolve and verify version
         id: version
         shell: bash

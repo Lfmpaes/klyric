@@ -60,7 +60,7 @@ On Cider 4, lyrics keep updating with Cider's Lyrics view closed. See
 Install or upgrade the latest GitHub Release:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Lfmpaes/klyric/main/install.sh | bash
+curl -fsSL https://klyric.luizpaes.dev/install.sh | bash
 ```
 
 The installer operates only in

@@ -28,7 +28,8 @@ async function download(url: string, destination: string): Promise<void> {
   });
   if (!response.ok)
     throw new Error(`Download failed (${response.status}): ${url}`);
-  await Bun.write(destination, response);
+  // Bun 1.3.14 never finishes writing a large streamed response to a file.
+  await Bun.write(destination, await response.arrayBuffer());
 }
 
 export async function downloadLatestRelease(

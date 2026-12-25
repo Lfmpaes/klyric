@@ -44,6 +44,17 @@ function serveOnAvailablePort(
   throw new Error("Could not allocate a loopback test port.");
 }
 
+/** Mirrors the real tool: only an installed widget can be upgraded or removed. */
+const KPACKAGETOOL_SHIM = `#!/bin/sh
+widget="$XDG_DATA_HOME/plasma/plasmoids/dev.luizpaes.klyric"
+case "$3" in
+  --install) [ ! -e "$widget" ] || exit 4 ;;
+  *) [ -e "$widget/metadata.json" ] || exit 2 ;;
+esac
+rm -rf "$widget"
+[ "$3" = "--remove" ] || { mkdir -p "$widget" && unzip -q "$4" -d "$widget"; }
+`;
+
 test("installer resolves XDG destinations without touching user settings", () => {
   const paths = localPaths({
     HOME: "/home/tester",
@@ -134,7 +145,7 @@ test(
           path,
           command === "systemctl"
             ? `#!/bin/sh\nprintf '%s\\n' "$*" >> "${join(root, "systemctl.log")}"\nexit 0\n`
-            : "#!/bin/sh\nexit 0\n",
+            : KPACKAGETOOL_SHIM,
         );
         await chmod(path, 0o755);
       }
@@ -152,6 +163,9 @@ test(
       try {
         const paths = localPaths();
         await installLocal({ dryRun: false, source: defaultReleaseSource() });
+        expect(
+          await Bun.file(join(paths.plasmoid, "metadata.json")).exists(),
+        ).toBe(true);
         expect(await Bun.file(paths.bridge).exists()).toBe(true);
         expect(await Bun.file(paths.cli).exists()).toBe(true);
         expect(
@@ -217,6 +231,9 @@ test(
         );
         expect(await uninstall.exited).toBe(0);
         expect(await Bun.file(paths.bridge).exists()).toBe(false);
+        expect(
+          await Bun.file(join(paths.plasmoid, "metadata.json")).exists(),
+        ).toBe(false);
         expect(await Bun.file(paths.cli).exists()).toBe(false);
         expect(await Bun.file(paths.managedRoot).exists()).toBe(false);
         expect(await Bun.file(tokenPath).exists()).toBe(true);
