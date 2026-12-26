@@ -14,6 +14,8 @@ This release brings KLyric to Omarchy.
 
 - On every desktop, the lyric of a paused song comes back by itself after the bridge
   was down for a few seconds. The Cider plugin never retried a failed update.
+- The popup now says "Lyrics unavailable" instead of staying at "…" for songs that Cider
+  does not mark as having no lyrics, such as some opened from a link.
 
 The Plasma widget works as before.
 

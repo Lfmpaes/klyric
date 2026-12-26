@@ -89,6 +89,7 @@ klyric help
   previous widget in memory until then.
 - `uninstall` removes managed binaries, service, plugin, widget, and CLI files while preserving `~/.config/klyric`.
 - `uninstall --purge` also removes KLyric configuration and invalidates the previous publisher token.
+- Both keep the backups in `~/.local/share/klyric/backups/`, which can be deleted by hand.
 - `version` prints the installed product version.
 - `help` prints the supported command list.
 

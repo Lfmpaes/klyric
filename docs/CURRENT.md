@@ -7,8 +7,8 @@
 
 The Omarchy widget ran on Omarchy 4.6.3, Hyprland 0.57.2, and Cider 4.1.0 with real
 lyrics: clicks, tooltip, album cover, themes, bar sections and edges, bridge and shell
-restarts, upgrade, and uninstall. Songs without lyrics, track changes, `klyric purge`,
-and `klyric update` were not covered in that run.
+restarts, track changes, songs without lyrics, `klyric update` from a local release
+server, uninstall, and purge.
 
 ## Relevant documentation
 
