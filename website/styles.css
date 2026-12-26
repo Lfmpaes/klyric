@@ -87,6 +87,12 @@ h3 {
   line-height: 1.3;
 }
 
+p,
+dd,
+.flow span {
+  text-wrap: balance;
+}
+
 img {
   display: block;
   width: 100%;
@@ -286,13 +292,10 @@ dd {
   color: #cdd1d5;
 }
 
-.details a {
-  color: var(--white);
-}
-
 /* Omarchy: the ground is the Ethereal theme background. */
 
 .omarchy {
+  padding-bottom: var(--band);
   background: #060b1e;
 }
 
@@ -425,10 +428,6 @@ dd {
 
 .steps p {
   margin-top: 4px;
-}
-
-.steps .step-end {
-  margin-top: 12px;
 }
 
 .install-intro code {
