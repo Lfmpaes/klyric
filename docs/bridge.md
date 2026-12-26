@@ -55,13 +55,21 @@ headers, so web pages cannot read lyrics through it.
   status codes defined in [the protocol documentation](protocol.md) for invalid
   payloads and sequence conflicts.
 - `DELETE /v1/state`: authenticated clear; broadcasts `state-cleared` with the
-  `manual` reason when state exists.
+  `publisher-disconnected` reason when state exists. The Cider plugin sends it when
+  Cider closes.
 - `GET /v1/state`: returns the latest normalized state or `204`.
 - `GET /health`: exposes only non-sensitive service health metadata.
 - `GET /v1/events`: WebSocket endpoint. The server sends `hello`; clients must
   return the protocol `hello` envelope within five seconds. Accepted clients
   receive cached state immediately, updates thereafter, and respond to
   application-level pings.
+
+## Silent publisher
+
+The Cider plugin repeats the state of a playing or paused song every five seconds.
+The bridge forgets a playing song after 15 seconds without a publication, and a
+paused one after 90 seconds, because Cider's timers can slow down while its window
+is hidden. It then broadcasts `state-cleared` with `publisher-disconnected`.
 
 ## Local socket
 

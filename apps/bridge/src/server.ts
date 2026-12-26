@@ -247,7 +247,7 @@ export async function startBridge(
       options.logger.warn("clear.unauthorized");
       return error(401, "unauthorized", "A valid publisher token is required.");
     }
-    const result = stateStore.clear("manual");
+    const result = stateStore.clear("publisher-disconnected");
     if (result.kind === "cleared") broadcastCleared(result.reason);
     return empty(204);
   }
@@ -318,7 +318,6 @@ export async function startBridge(
       options.config.playingStateTtlMs,
       options.config.pausedStateTtlMs,
     );
-    if (result.kind === "stale") broadcastState(result.state);
     if (result.kind === "cleared") broadcastCleared(result.reason);
   }, 1_000);
 

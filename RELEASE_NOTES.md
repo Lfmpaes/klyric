@@ -18,6 +18,7 @@ This release brings KLyric to Omarchy.
   does not mark as having no lyrics, such as some opened from a link.
 - The Plasma widget no longer keeps saying "KLyric bridge unavailable" after the bridge
   comes back while nothing plays.
+- The last song no longer stays on the widget after Cider closes.
 
 The Plasma widget otherwise works as before.
 

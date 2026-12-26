@@ -5,8 +5,10 @@ import { dirname, join, resolve } from "node:path";
 export const DEFAULT_BRIDGE_HOST = "127.0.0.1";
 export const DEFAULT_BRIDGE_PORT = 37_654;
 export const DEFAULT_MAX_CLIENTS = 8;
+// The Cider plugin repeats a playing or paused state every 5 seconds. Chromium may
+// slow the timers of a hidden window that plays nothing to one run per minute.
 export const DEFAULT_PLAYING_STATE_TTL_MS = 15_000;
-export const DEFAULT_PAUSED_STATE_TTL_MS = 24 * 60 * 60 * 1_000;
+export const DEFAULT_PAUSED_STATE_TTL_MS = 90_000;
 export const DEFAULT_CLIENT_HELLO_TIMEOUT_MS = 5_000;
 export const DEFAULT_CLIENT_PING_INTERVAL_MS = 30_000;
 export const DEFAULT_CLIENT_PONG_TIMEOUT_MS = 10_000;
