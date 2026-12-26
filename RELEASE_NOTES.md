@@ -16,8 +16,10 @@ This release brings KLyric to Omarchy.
   was down for a few seconds. The Cider plugin never retried a failed update.
 - The popup now says "Lyrics unavailable" instead of staying at "…" for songs that Cider
   does not mark as having no lyrics, such as some opened from a link.
+- The Plasma widget no longer keeps saying "KLyric bridge unavailable" after the bridge
+  comes back while nothing plays.
 
-The Plasma widget works as before.
+The Plasma widget otherwise works as before.
 
 ## Install or upgrade
 

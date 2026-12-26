@@ -378,6 +378,10 @@ test("the Plasma runtime wires settings and translations through supported conte
     "utf8",
   );
 
+  // A bridge that returns without a song sends nothing after its hello.
+  expect(mainQml).toMatch(
+    /message\.type === "hello"\) \{[^}]*updateDisplayText\(\)/u,
+  );
   expect(mainQml).toContain(
     "readonly property var configuration: Plasmoid.configuration",
   );

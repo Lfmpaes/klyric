@@ -117,6 +117,8 @@ PlasmoidItem {
             helloReceived = true
             bridgeVersion = message.bridgeVersion
             protocolCompatible = true
+            // Without a song, no other message follows to replace the text.
+            updateDisplayText()
             return
         }
         if (!helloReceived) {
