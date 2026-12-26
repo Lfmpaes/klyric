@@ -1,7 +1,7 @@
 # Current development state
 
-- Latest release: `v0.2.1`.
-- Active unfinished work: `v0.3.0`, which adds a widget for the Omarchy bar.
+- Latest release: `v0.3.0`, which added a widget for the Omarchy bar.
+- Active unfinished work: none.
 - `v1.0` is on hold.
 - Publication gate: do not tag or publish without explicit authorization.
 

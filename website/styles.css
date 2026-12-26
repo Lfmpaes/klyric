@@ -286,6 +286,23 @@ dd {
   color: #cdd1d5;
 }
 
+.details a {
+  color: var(--white);
+}
+
+/* Omarchy: the ground is the Ethereal theme background. */
+
+.omarchy {
+  background: #060b1e;
+}
+
+.themes figcaption {
+  margin: 0;
+  padding: 22px var(--gutter) 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
 /* Local flow */
 
 .local {
@@ -408,6 +425,15 @@ dd {
 
 .steps p {
   margin-top: 4px;
+}
+
+.steps .step-end {
+  margin-top: 12px;
+}
+
+.install-intro code {
+  white-space: nowrap;
+  font: 0.92em var(--mono);
 }
 
 .command {
