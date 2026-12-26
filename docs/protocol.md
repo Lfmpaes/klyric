@@ -1,7 +1,7 @@
 # KLyric protocol
 
 `@klyric/protocol` is the versioned, runtime-validated boundary between the
-Cider plugin, loopback bridge, and Plasma widget. Its runtime code uses only
+Cider plugin, loopback bridge, and widgets. Its runtime code uses only
 standard JavaScript APIs available in browsers and Bun. The package exposes its
 normal API at `@klyric/protocol` and sanitized fixtures at
 `@klyric/protocol/fixtures`.
@@ -47,7 +47,8 @@ temporarily stale but otherwise known lyric state.
 ## WebSocket envelopes
 
 The bridge sends `hello`, `state`, `state-cleared`, `error`, and `ping`.
-Plasmoids send `hello` and `pong`. Both hello messages include protocol version
+Plasmoids send `hello` and `pong`. The [local socket](bridge.md#local-socket) carries
+the same server messages one way, without `ping`. Both hello messages include protocol version
 and component version. `state-cleared` reasons are `expired`,
 `publisher-disconnected`, and `manual`.
 

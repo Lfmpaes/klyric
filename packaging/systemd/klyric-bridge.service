@@ -13,6 +13,8 @@ PrivateTmp=yes
 ProtectSystem=strict
 ProtectHome=read-only
 ReadWritePaths=%h/.config/klyric
+RuntimeDirectory=klyric
+RuntimeDirectoryMode=0700
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 LockPersonality=yes
 

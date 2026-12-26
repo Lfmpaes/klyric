@@ -39,6 +39,11 @@ await run(
   { cwd: pluginStaging },
 );
 
+await run(
+  ["zip", "-q", "-r", join(staging, `klyric-omarchy-${version}.zip`), "."],
+  { cwd: join(root, "apps/omarchy/plugin") },
+);
+
 const plasmoidSource = join(root, "apps/plasmoid/package");
 await run(
   [

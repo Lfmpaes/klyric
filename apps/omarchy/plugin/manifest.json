@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "id": "dev.luizpaes.klyric",
+  "name": "KLyric",
+  "version": "0.3.0",
+  "author": "Luiz Paes",
+  "license": "MIT",
+  "description": "Synchronized Apple Music lyrics from Cider in the bar",
+  "kinds": ["service", "bar-widget"],
+  "entryPoints": {
+    "service": "Service.qml",
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "KLyric",
+    "description": "The current lyric line, with a popup for the lines around it",
+    "category": "Media",
+    "allowMultiple": false,
+    "defaultSection": "left",
+    "defaults": {
+      "maxWidth": 360,
+      "showArtwork": true,
+      "showTrackFallback": true,
+      "scrollLongLines": true,
+      "hideWhenIdle": true
+    },
+    "schema": [
+      {
+        "key": "maxWidth",
+        "type": "integer",
+        "label": "Maximum width",
+        "min": 80,
+        "max": 1200,
+        "step": 20,
+        "defaultValue": 360
+      },
+      {
+        "key": "showArtwork",
+        "type": "boolean",
+        "label": "Load the album cover in the popup",
+        "defaultValue": true
+      },
+      {
+        "key": "showTrackFallback",
+        "type": "boolean",
+        "label": "Show the song title when there is no lyric",
+        "defaultValue": true
+      },
+      {
+        "key": "scrollLongLines",
+        "type": "boolean",
+        "label": "Scroll lines that do not fit",
+        "defaultValue": true
+      },
+      {
+        "key": "hideWhenIdle",
+        "type": "boolean",
+        "label": "Hide while nothing is playing",
+        "defaultValue": true
+      }
+    ]
+  }
+}

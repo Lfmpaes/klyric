@@ -1,14 +1,16 @@
 # Installation and management
 
 KLyric installs only into the current user account. It does not modify system
-files or add a widget to a Plasma panel automatically.
+files or add a widget to a panel or bar automatically.
 
 ## Requirements
 
-- Linux on x86_64 with KDE Plasma 6 and user systemd
+- Linux on x86_64 with KDE Plasma 6 or Omarchy 4, and user systemd
 - Cider 4 (Cider 3.1.8 still works while its Lyrics view is open)
 - Bun 1.3.14 or newer
-- `curl`, `sha256sum`, `tar`, `unzip`, and `kpackagetool6`
+- `curl`, `sha256sum`, `tar`, and `unzip`, plus `kpackagetool6` on Plasma
+
+Omarchy does not include Bun. Install it with `mise use -g bun`.
 
 Verify the local desktop tooling from a source checkout with:
 
@@ -41,7 +43,11 @@ Defaults follow the XDG base directories:
 | systemd user unit | `~/.config/systemd/user/klyric-bridge.service` | `XDG_CONFIG_HOME` |
 | Managed CLI runtime and backups | `~/.local/share/klyric/` | `XDG_DATA_HOME` |
 | Plasma widget | `~/.local/share/plasma/plasmoids/dev.luizpaes.klyric/` | `XDG_DATA_HOME` |
+| Omarchy widget | `~/.config/omarchy/plugins/dev.luizpaes.klyric/` | none |
 | Cider plugin | `~/.config/cider/plugins/dev.luizpaes.klyric/` | `KLYRIC_CIDER_PLUGIN_HOME` |
+
+The installer adds the widget for the desktop it runs in. If the other desktop's
+widget is already installed, it is updated too.
 
 Cider 3 used `~/.config/sh.cider.genten/plugins/`. The installer refreshes a copy
 that already exists there and `uninstall` removes both.
@@ -60,7 +66,8 @@ v0.2.0 can hang on Bun 1.3.14. Upgrade from both with the install command above.
 
 3. Paste the token when KLyric asks for it in Cider.
 4. Play a track with synchronized lyrics.
-5. Add the KLyric widget through Plasma panel edit mode.
+5. Add the KLyric widget through Plasma panel edit mode. On Omarchy, run
+   `omarchy plugin enable dev.luizpaes.klyric`. See [the Omarchy widget](omarchy.md).
 
 The token authorizes state writes to the loopback bridge. Do not paste it into
 issues, logs, screenshots, or support requests. Rotate it with
@@ -78,6 +85,8 @@ klyric help
 ```
 
 - `update` downloads, verifies, and installs the latest release while preserving settings.
+  On Omarchy, run `omarchy restart shell` afterwards, because the shell keeps the
+  previous widget in memory until then.
 - `uninstall` removes managed binaries, service, plugin, widget, and CLI files while preserving `~/.config/klyric`.
 - `uninstall --purge` also removes KLyric configuration and invalidates the previous publisher token.
 - `version` prints the installed product version.

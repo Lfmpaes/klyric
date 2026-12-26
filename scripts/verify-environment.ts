@@ -1,4 +1,23 @@
-const REQUIRED_COMMANDS = ["kpackagetool6", "systemctl", "unzip"] as const;
+const REQUIRED_COMMANDS = ["systemctl", "unzip"] as const;
+
+type Environment = Readonly<Record<string, string | undefined>>;
+
+export function hasCommand(
+  command: string,
+  environment: Environment = process.env,
+): boolean {
+  return Bun.which(command, { PATH: environment.PATH ?? "" }) !== null;
+}
+
+/** Omarchy 4 and later draw their bar with omarchy-shell. */
+export function isOmarchySession(
+  environment: Environment = process.env,
+): boolean {
+  return (
+    !environment.XDG_CURRENT_DESKTOP?.includes("KDE") &&
+    hasCommand("omarchy-shell", environment)
+  );
+}
 
 export interface EnvironmentCheck {
   readonly name: string;
@@ -7,11 +26,14 @@ export interface EnvironmentCheck {
 }
 
 export function checkEnvironment(
-  environment: Readonly<Record<string, string | undefined>> = process.env,
+  environment: Environment = process.env,
 ): readonly EnvironmentCheck[] {
-  const checks = REQUIRED_COMMANDS.map((command) => {
-    const available =
-      Bun.which(command, { PATH: environment.PATH ?? "" }) !== null;
+  const omarchy = isOmarchySession(environment);
+  const commands = omarchy
+    ? REQUIRED_COMMANDS
+    : (["kpackagetool6", ...REQUIRED_COMMANDS] as const);
+  const checks: EnvironmentCheck[] = commands.map((command) => {
+    const available = hasCommand(command, environment);
     return {
       name: command,
       passed: available,
@@ -24,8 +46,9 @@ export function checkEnvironment(
     detail: process.platform,
   });
   checks.push({
-    name: "Plasma session",
-    passed: Boolean(environment.XDG_CURRENT_DESKTOP?.includes("KDE")),
+    name: "Plasma or Omarchy session",
+    passed:
+      omarchy || Boolean(environment.XDG_CURRENT_DESKTOP?.includes("KDE")),
     detail: environment.XDG_CURRENT_DESKTOP ?? "not detected",
   });
   return checks;

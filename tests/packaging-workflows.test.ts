@@ -1,5 +1,5 @@
-import { expect, test } from "bun:test";
-import { chmod, mkdir, readFile, rm } from "node:fs/promises";
+import { expect, spyOn, test } from "bun:test";
+import { chmod, mkdir, readFile, rm, symlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import {
   defaultReleaseSource,
@@ -75,6 +75,9 @@ test("installer resolves XDG destinations without touching user settings", () =>
     "/home/tester/.config/cider/plugins/dev.luizpaes.klyric",
     "/home/tester/.config/sh.cider.genten/plugins/dev.luizpaes.klyric",
   ]);
+  expect(paths.omarchyPlugin).toBe(
+    "/home/tester/.config/omarchy/plugins/dev.luizpaes.klyric",
+  );
   expect(paths.plasmoid).toBe("/tmp/data/plasma/plasmoids/dev.luizpaes.klyric");
 });
 
@@ -159,6 +162,7 @@ test(
         XDG_CONFIG_HOME: join(root, "config"),
         XDG_CURRENT_DESKTOP: "KDE",
         XDG_DATA_HOME: join(root, "data"),
+        XDG_RUNTIME_DIR: join(root, "runtime"),
       });
       try {
         const paths = localPaths();
@@ -246,6 +250,84 @@ test(
           if (!(key in previous)) delete process.env[key];
         }
         Object.assign(process.env, previous);
+      }
+    }),
+  20_000,
+);
+
+test(
+  "Omarchy gets its bar plugin without any Plasma tooling",
+  () =>
+    withReleaseLock(async () => {
+      await run(["bun", "run", "package"]);
+      const root = join("/tmp", `klyric-omarchy-test-${crypto.randomUUID()}`);
+      const shim = join(root, "bin");
+      const log = join(root, "calls.log");
+      await mkdir(shim, { recursive: true });
+      for (const command of [
+        "systemctl",
+        "omarchy-shell",
+        "omarchy-plugin-disable",
+      ]) {
+        const path = join(shim, command);
+        await Bun.write(
+          path,
+          `#!/bin/sh\nprintf '%s\\n' "${command} $*" >> "${log}"\n`,
+        );
+        await chmod(path, 0o755);
+      }
+      for (const command of ["unzip", "sh"])
+        await symlink(Bun.which(command) as string, join(shim, command));
+      const previous = { ...process.env };
+      Object.assign(process.env, {
+        HOME: root,
+        KLYRIC_CIDER_PLUGIN_HOME: join(root, "cider", "plugins"),
+        KLYRIC_INSTALL_SKIP_HEALTHCHECK: "1",
+        PATH: shim,
+        XDG_BIN_HOME: join(root, "bin-home"),
+        XDG_CONFIG_HOME: join(root, "config"),
+        XDG_CURRENT_DESKTOP: "Hyprland",
+        XDG_DATA_HOME: join(root, "data"),
+      });
+      try {
+        const paths = localPaths();
+        const info = spyOn(console, "info");
+        const restartHints = () =>
+          info.mock.calls.filter(([text]) =>
+            String(text).includes("omarchy restart shell"),
+          ).length;
+        try {
+          await installLocal({ dryRun: false, source: defaultReleaseSource() });
+          expect(restartHints()).toBe(0);
+          // The second one upgrades.
+          await installLocal({ dryRun: false, source: defaultReleaseSource() });
+          expect(restartHints()).toBe(1);
+        } finally {
+          info.mockRestore();
+        }
+        const manifest = await Bun.file(
+          join(paths.omarchyPlugin, "manifest.json"),
+        ).json();
+        expect(manifest.version).toBe(VERSION);
+        expect(
+          await Bun.file(join(paths.omarchyPlugin, "LICENSE")).text(),
+        ).toBe(await Bun.file("LICENSE").text());
+        expect(
+          await Bun.file(join(paths.plasmoid, "metadata.json")).exists(),
+        ).toBe(false);
+        await uninstallLocal(false);
+        expect(
+          await Bun.file(join(paths.omarchyPlugin, "manifest.json")).exists(),
+        ).toBe(false);
+        const calls = await Bun.file(log).text();
+        expect(calls).toContain("omarchy-shell -q shell reloadPlugins");
+        expect(calls).toContain("omarchy-plugin-disable dev.luizpaes.klyric");
+      } finally {
+        for (const key of Object.keys(process.env)) {
+          if (!(key in previous)) delete process.env[key];
+        }
+        Object.assign(process.env, previous);
+        await rm(root, { force: true, recursive: true });
       }
     }),
   20_000,

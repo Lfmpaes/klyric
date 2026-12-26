@@ -17,6 +17,8 @@ export interface BridgeConfig {
   readonly configPath: string;
   readonly configDirectory: string;
   readonly tokenPath: string;
+  /** Unix socket for local widgets, or null without a runtime directory. */
+  readonly socketPath: string | null;
   readonly maxClients: number;
   readonly playingStateTtlMs: number;
   readonly pausedStateTtlMs: number;
@@ -77,6 +79,13 @@ export function validatePort(value: unknown): number {
   return port;
 }
 
+function socketPathFor(environment: NodeJS.ProcessEnv): string | null {
+  const runtimeDirectory = environment.XDG_RUNTIME_DIR;
+  return runtimeDirectory
+    ? join(runtimeDirectory, "klyric", "bridge.sock")
+    : null;
+}
+
 async function loadConfigFile(path: string): Promise<BridgeConfigFile> {
   try {
     await access(path);
@@ -133,6 +142,7 @@ export async function resolveBridgeConfig(
     configPath,
     configDirectory,
     tokenPath: join(configDirectory, "publisher-token"),
+    socketPath: socketPathFor(environment),
     maxClients: DEFAULT_MAX_CLIENTS,
     playingStateTtlMs: DEFAULT_PLAYING_STATE_TTL_MS,
     pausedStateTtlMs: DEFAULT_PAUSED_STATE_TTL_MS,

@@ -21,6 +21,7 @@ test("the packaged bridge unit starts the supported CLI with required hardening"
   expect(unit).toContain("ProtectSystem=strict");
   expect(unit).toContain("ProtectHome=read-only");
   expect(unit).toContain("ReadWritePaths=%h/.config/klyric");
+  expect(unit).toContain("RuntimeDirectory=klyric\nRuntimeDirectoryMode=0700");
   expect(unit).toContain("RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX");
   expect(unit).toContain("LockPersonality=yes");
   expect(unit).toContain("WantedBy=default.target");

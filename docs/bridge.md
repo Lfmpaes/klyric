@@ -63,6 +63,20 @@ headers, so web pages cannot read lyrics through it.
   receive cached state immediately, updates thereafter, and respond to
   application-level pings.
 
+## Local socket
+
+The bridge also serves its messages at `$XDG_RUNTIME_DIR/klyric/bridge.sock`, one
+JSON message per line, for hosts without a WebSocket client such as the Omarchy
+shell. A client receives `hello`, the cached state when there is one, and every
+update. It sends nothing, and anything it writes is ignored.
+
+The folder is readable only by the user. The socket needs no ping, because the
+kernel reports a closed peer. The bridge drops a client that falls more than 1 MiB
+behind, and allows eight clients besides the WebSocket ones. If the socket cannot
+be created, the bridge logs `feed.unavailable` and keeps running without it.
+
+## Limits
+
 The bridge accepts 10 publications per second with a burst capacity of 20,
 limits itself to eight WebSocket clients, suppresses display-equivalent
 heartbeats, and marks playing state stale after 15 seconds without a

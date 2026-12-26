@@ -1,0 +1,15 @@
+{
+  "Open the Lyrics Panel in Cider": "Abra o painel de letras no Cider",
+  "This Cider version shares lyrics only while the panel is open.": "Esta versão do Cider só compartilha a letra com o painel aberto.",
+  "Lyrics unavailable": "Letra indisponível",
+  "Instrumental": "Instrumental",
+  "Paused": "Pausado",
+  "KLyric needs an update": "O KLyric precisa ser atualizado",
+  "The widget and the bridge use different protocol versions.": "O widget e a bridge usam versões diferentes do protocolo.",
+  "KLyric bridge unavailable": "Bridge do KLyric indisponível",
+  "Start it with: systemctl --user start klyric-bridge": "Inicie com: systemctl --user start klyric-bridge",
+  "No Song Playing": "Nenhuma música tocando",
+  "Play something in Cider to see its lyrics here.": "Toque algo no Cider para ver a letra aqui.",
+  "Cider Is Not Running": "O Cider não está aberto",
+  "Open Cider and enable the KLyric plugin.": "Abra o Cider e ative o plugin KLyric."
+}
