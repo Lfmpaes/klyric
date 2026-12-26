@@ -22,6 +22,8 @@ omarchy bar move dev.luizpaes.klyric --section right
 - If the bridge is down, only a dimmed icon stays. Click it to read why.
 - A click opens the lines around the current one and the song progress.
 - A bar on the left or right edge shows only the icon.
+- With Omarchy animations off, which is the default without a GPU, long lines do not
+  scroll. The popup shows the current line in full.
 
 To open the popup from a key binding, run
 `omarchy-shell shell toggle dev.luizpaes.klyric`.

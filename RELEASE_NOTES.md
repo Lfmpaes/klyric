@@ -10,6 +10,11 @@ This release brings KLyric to Omarchy.
 - The installer, `klyric update`, and `klyric uninstall` work on Omarchy.
 - The bridge serves its state on a local socket that only your user can read.
 
+## Fixed
+
+- On every desktop, the lyric of a paused song comes back by itself after the bridge
+  was down for a few seconds. The Cider plugin never retried a failed update.
+
 The Plasma widget works as before.
 
 ## Install or upgrade

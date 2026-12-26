@@ -15,7 +15,7 @@ compatibility validation.
 | Cider 3.1.8-1 stable | Supported in v0.1 | Keep the Lyrics view open for DOM extraction. |
 | Current Cider preview | Not tested | Revalidate extraction before claiming support. |
 | Plasma 6.7.2 Wayland | Supported | Horizontal and vertical panels have runtime coverage. |
-| Omarchy 4.6.3 shell | Rendered in a container on sway | The run on Hyprland with Cider is pending. |
+| Omarchy 4.6.3, Hyprland 0.57.2, Cider 4.1.0 | Supported | Long lines do not scroll while Omarchy animations are off. |
 | Other Plasma 6 versions or X11 | Not tested | Run focused widget and session checks. |
 
 On Cider 3, minimization is supported while its Lyrics view remains open. Closing the

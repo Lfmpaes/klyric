@@ -14,7 +14,11 @@ export interface QueueClock {
   clearTimeout(handle: ReturnType<typeof setTimeout>): void;
 }
 
-const systemClock: QueueClock = { setTimeout, clearTimeout };
+// Browsers reject timer functions that are called as methods of another object.
+const systemClock: QueueClock = {
+  setTimeout: (callback, delayMs) => setTimeout(callback, delayMs),
+  clearTimeout: (handle) => clearTimeout(handle),
+};
 const RETRY_DELAYS_MS = [
   250, 500, 1_000, 2_000, 5_000, 10_000, 30_000,
 ] as const;

@@ -5,10 +5,10 @@
 - `v1.0` is on hold.
 - Publication gate: do not tag or publish without explicit authorization.
 
-The Omarchy widget was rendered in the Omarchy 4.6.3 shell inside a container, on
-sway instead of Hyprland and with invented lyrics. Before release it still needs a
-run on a real Omarchy session with Cider, following `docs/testing.md`. Mouse
-clicks, the tooltip, and album covers have not been tested yet.
+The Omarchy widget ran on Omarchy 4.6.3, Hyprland 0.57.2, and Cider 4.1.0 with real
+lyrics: clicks, tooltip, album cover, themes, bar sections and edges, bridge and shell
+restarts, upgrade, and uninstall. Songs without lyrics, track changes, `klyric purge`,
+and `klyric update` were not covered in that run.
 
 ## Relevant documentation
 

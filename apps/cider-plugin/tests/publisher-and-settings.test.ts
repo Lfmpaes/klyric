@@ -120,6 +120,37 @@ describe("publication queue", () => {
     await queue.stop();
   });
 
+  test("retries with timers that only accept the global object, as in a browser", async () => {
+    const original = globalThis.setTimeout;
+    const sent: number[] = [];
+    let retry: (() => void) | undefined;
+    globalThis.setTimeout = function (this: unknown, callback: () => void) {
+      if (this !== undefined && this !== globalThis)
+        throw new TypeError("Illegal invocation");
+      retry = callback;
+      return 1 as unknown as ReturnType<typeof setTimeout>;
+    } as unknown as typeof setTimeout;
+    try {
+      const queue = new PublishQueue({
+        async publish(next) {
+          sent.push(next.sequence);
+          if (sent.length === 1)
+            throw new BridgeClientError("network", "offline");
+        },
+        async clear() {},
+      });
+      queue.enqueue(state(1));
+      await settled();
+      expect(retry).toBeDefined();
+      retry?.();
+      await settled();
+      expect(sent).toEqual([1, 1]);
+      await queue.stop();
+    } finally {
+      globalThis.setTimeout = original;
+    }
+  });
+
   test("does not overwrite a newer state when an in-flight request fails", async () => {
     const sent: number[] = [];
     let rejectFirst: ((error: Error) => void) | undefined;
