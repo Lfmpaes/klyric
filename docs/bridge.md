@@ -55,13 +55,35 @@ headers, so web pages cannot read lyrics through it.
   status codes defined in [the protocol documentation](protocol.md) for invalid
   payloads and sequence conflicts.
 - `DELETE /v1/state`: authenticated clear; broadcasts `state-cleared` with the
-  `manual` reason when state exists.
+  `publisher-disconnected` reason when state exists. The Cider plugin sends it when
+  Cider closes.
 - `GET /v1/state`: returns the latest normalized state or `204`.
 - `GET /health`: exposes only non-sensitive service health metadata.
 - `GET /v1/events`: WebSocket endpoint. The server sends `hello`; clients must
   return the protocol `hello` envelope within five seconds. Accepted clients
   receive cached state immediately, updates thereafter, and respond to
   application-level pings.
+
+## Silent publisher
+
+The Cider plugin repeats the state of a playing or paused song every five seconds.
+The bridge forgets a playing song after 15 seconds without a publication, and a
+paused one after 90 seconds, because Cider's timers can slow down while its window
+is hidden. It then broadcasts `state-cleared` with `publisher-disconnected`.
+
+## Local socket
+
+The bridge also serves its messages at `$XDG_RUNTIME_DIR/klyric/bridge.sock`, one
+JSON message per line, for hosts without a WebSocket client such as the Omarchy
+shell. A client receives `hello`, the cached state when there is one, and every
+update. It sends nothing, and anything it writes is ignored.
+
+The folder is readable only by the user. The socket needs no ping, because the
+kernel reports a closed peer. The bridge drops a client that falls more than 1 MiB
+behind, and allows eight clients besides the WebSocket ones. If the socket cannot
+be created, the bridge logs `feed.unavailable` and keeps running without it.
+
+## Limits
 
 The bridge accepts 10 publications per second with a burst capacity of 20,
 limits itself to eight WebSocket clients, suppresses display-equivalent

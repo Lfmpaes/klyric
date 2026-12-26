@@ -4,7 +4,6 @@ import { validateStateTransition } from "@klyric/protocol";
 export type StateChange =
   | { readonly kind: "accepted"; readonly state: KLyricState }
   | { readonly kind: "duplicate"; readonly state: KLyricState }
-  | { readonly kind: "stale"; readonly state: KLyricState }
   | { readonly kind: "cleared"; readonly reason: StateClearReason }
   | { readonly kind: "unchanged" };
 
@@ -72,6 +71,7 @@ export class StateStore {
     return { kind: "cleared", reason };
   }
 
+  /** Forgets a song whose publisher went silent, as after Cider crashed. */
   public expire(
     now: number,
     playingTtlMs: number,
@@ -79,14 +79,12 @@ export class StateStore {
   ): StateChange {
     if (this.state === null) return { kind: "unchanged" };
     const elapsed = now - this.lastPublicationAt;
-    if (this.state.playbackStatus === "playing" && elapsed >= playingTtlMs) {
-      if (this.state.stale) return { kind: "unchanged" };
-      this.state = { ...this.state, stale: true };
-      return { kind: "stale", state: this.state };
-    }
-    if (this.state.playbackStatus === "paused" && elapsed >= pausedTtlMs) {
-      return this.clear("expired");
-    }
+    const { playbackStatus } = this.state;
+    if (
+      (playbackStatus === "playing" && elapsed >= playingTtlMs) ||
+      (playbackStatus === "paused" && elapsed >= pausedTtlMs)
+    )
+      return this.clear("publisher-disconnected");
     return { kind: "unchanged" };
   }
 }

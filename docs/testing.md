@@ -15,6 +15,8 @@ compatibility validation.
 | Cider 3.1.8-1 stable | Supported in v0.1 | Keep the Lyrics view open for DOM extraction. |
 | Current Cider preview | Not tested | Revalidate extraction before claiming support. |
 | Plasma 6.7.2 Wayland | Supported | Horizontal and vertical panels have runtime coverage. |
+| Plasma 6.8.4 Wayland, Cider 4.1.0 | Supported | v0.3.0 ran in a horizontal panel only. |
+| Omarchy 4.6.3, Hyprland 0.57.2, Cider 4.1.0 | Supported | Long lines do not scroll while Omarchy animations are off. |
 | Other Plasma 6 versions or X11 | Not tested | Run focused widget and session checks. |
 
 On Cider 3, minimization is supported while its Lyrics view remains open. Closing the
@@ -43,6 +45,14 @@ For QML changes, run `qmllint` on the affected files. The integration hardening
 test exercises plugin publication, the real loopback bridge, WebSocket delivery,
 and the plasmoid protocol parser with sanitized fixtures.
 
+For the Omarchy plugin, run these on Omarchy as well:
+
+```bash
+bun test apps/omarchy/tests
+omarchy plugin validate apps/omarchy/plugin
+omarchy agent look plugin apps/omarchy/plugin
+```
+
 The clean installation test needs Docker. It installs the packaged release as a new
 user on a system without KLyric, with the real `kpackagetool6` and user systemd, and
 covers reinstallation, `klyric update`, recovery, uninstall, and purge. CI runs it too.
@@ -67,6 +77,14 @@ Release-critical runtime validation must cover:
 8. Verify left, center, and right alignment plus the track/artist tooltip.
 9. Verify that a long line scrolls to its last word in a real horizontal panel and intentional vertical-panel behavior.
 10. Verify upgrade, `klyric version`, `klyric help`, uninstall, and purge in a disposable environment.
+
+On Omarchy, also cover:
+
+1. Change the theme, to a light one too, with the popup open.
+2. Move the widget to each bar section, and the bar to each screen edge.
+3. Open and close the popup by click, by a click outside, and with
+   `omarchy-shell shell toggle dev.luizpaes.klyric`.
+4. Restart the bridge and the shell during playback.
 
 ## When real Plasma or Cider testing is required
 

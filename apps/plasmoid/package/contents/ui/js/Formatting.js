@@ -34,6 +34,10 @@ function status(state, configuration, connectionState, ciderConnected) {
             return result("view-media-lyrics", configuration.noLyricsText || i18n("Lyrics unavailable"), "")
         if (state.lyricsKind === "instrumental")
             return result("view-media-lyrics", configuration.instrumentalText || i18n("Instrumental"), "")
+        // Cider does not always say whether a song has lyrics. The state is stale
+        // until the lookup ends, so this one ended without finding any.
+        if (state.lyricsKind === "unavailable" && state.sourceKind === "none" && !state.stale)
+            return result("view-media-lyrics", configuration.noLyricsText || i18n("Lyrics unavailable"), "")
         if (state.playbackStatus === "playing")
             return result("view-media-lyrics", "…", "")
         if (state.lyricsKind === "unsynced" || state.lyricsKind === "unavailable")

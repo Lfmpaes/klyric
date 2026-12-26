@@ -2,15 +2,17 @@
 
 ## Project
 
-KLyric displays Cider's active synchronized lyric line in a KDE Plasma 6 widget.
+KLyric displays Cider's active synchronized lyric line in a KDE Plasma 6 widget
+and in the Omarchy bar on Hyprland.
 The Cider plugin publishes validated state to an authenticated loopback bridge,
-and the Plasma widget renders that state without persisting lyric text.
+and each widget renders that state without persisting lyric text.
 
 ## Repository map
 
 - `apps/cider-plugin/`: Cider integration and lyric extraction
 - `apps/bridge/`: authenticated loopback state service
 - `apps/plasmoid/`: KDE Plasma 6 widget
+- `apps/omarchy/`: Omarchy shell bar plugin
 - `packages/protocol/`: shared protocol types and validation
 - `scripts/`: installation, release, and management tooling
 - `packaging/`: systemd and distribution packaging
@@ -38,6 +40,7 @@ change or release-critical phase.
 3. Read only documentation related to the component being changed:
    - Architecture: `docs/architecture.md`
    - Bridge: `docs/bridge.md`
+   - Omarchy plugin: `docs/omarchy.md`
    - Protocol: `docs/protocol.md`
    - Cider extraction: `docs/cider-research.md`
    - Packaging or installation: `docs/installation.md`
@@ -56,6 +59,7 @@ specifically requires historical investigation.
 - Never persist complete lyrics or log lyric text, account data, or tokens.
 - Keep protocol changes backward-compatible within a major version.
 - Use Plasma 6 APIs, theme-aware components, accessibility, and `i18n()`.
+- In the Omarchy plugin, take colors, fonts, spacing, and motion from `qs.Commons` and `qs.Ui`.
 - Prefer focused modules, explicit cleanup, event-driven updates, and no unnecessary dependencies.
 - Add or update tests for behavior changes.
 

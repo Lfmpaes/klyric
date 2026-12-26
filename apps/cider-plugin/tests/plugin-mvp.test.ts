@@ -258,6 +258,31 @@ describe("plugin lifecycle", () => {
     expect(calls).toEqual(["second", "first"]);
   });
 
+  test("clears the bridge when Cider closes its page", async () => {
+    const page = new EventTarget();
+    let clears = 0;
+    const plugin = new KLyricPlugin({
+      document: { defaultView: page } as unknown as Document,
+      playback: new FakePlayback(),
+      createLyricsSources: () => [new FakeLyricsSource()],
+      createPublisher: () => ({
+        publish: async () => undefined,
+        clear: async () => {
+          clears++;
+        },
+      }),
+    });
+
+    await plugin.setup();
+    page.dispatchEvent(new Event("pagehide"));
+    expect(clears).toBe(1);
+
+    await plugin.teardown();
+    clears = 0;
+    page.dispatchEvent(new Event("pagehide"));
+    expect(clears).toBe(0);
+  });
+
   test("tears down observers before a deterministic restart", async () => {
     const playback = new FakePlayback();
     const lyrics = new FakeLyricsSource();

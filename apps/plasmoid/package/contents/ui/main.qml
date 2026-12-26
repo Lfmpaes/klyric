@@ -66,7 +66,7 @@ PlasmoidItem {
             type: "hello",
             protocolVersion: Protocol.PROTOCOL_VERSION,
             client: "plasmoid",
-            clientVersion: "0.2.1"
+            clientVersion: "0.3.0"
         }))
     }
 
@@ -117,6 +117,8 @@ PlasmoidItem {
             helloReceived = true
             bridgeVersion = message.bridgeVersion
             protocolCompatible = true
+            // Without a song, no other message follows to replace the text.
+            updateDisplayText()
             return
         }
         if (!helloReceived) {

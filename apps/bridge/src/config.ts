@@ -5,8 +5,10 @@ import { dirname, join, resolve } from "node:path";
 export const DEFAULT_BRIDGE_HOST = "127.0.0.1";
 export const DEFAULT_BRIDGE_PORT = 37_654;
 export const DEFAULT_MAX_CLIENTS = 8;
+// The Cider plugin repeats a playing or paused state every 5 seconds. Chromium may
+// slow the timers of a hidden window that plays nothing to one run per minute.
 export const DEFAULT_PLAYING_STATE_TTL_MS = 15_000;
-export const DEFAULT_PAUSED_STATE_TTL_MS = 24 * 60 * 60 * 1_000;
+export const DEFAULT_PAUSED_STATE_TTL_MS = 90_000;
 export const DEFAULT_CLIENT_HELLO_TIMEOUT_MS = 5_000;
 export const DEFAULT_CLIENT_PING_INTERVAL_MS = 30_000;
 export const DEFAULT_CLIENT_PONG_TIMEOUT_MS = 10_000;
@@ -17,6 +19,8 @@ export interface BridgeConfig {
   readonly configPath: string;
   readonly configDirectory: string;
   readonly tokenPath: string;
+  /** Unix socket for local widgets, or null without a runtime directory. */
+  readonly socketPath: string | null;
   readonly maxClients: number;
   readonly playingStateTtlMs: number;
   readonly pausedStateTtlMs: number;
@@ -77,6 +81,13 @@ export function validatePort(value: unknown): number {
   return port;
 }
 
+function socketPathFor(environment: NodeJS.ProcessEnv): string | null {
+  const runtimeDirectory = environment.XDG_RUNTIME_DIR;
+  return runtimeDirectory
+    ? join(runtimeDirectory, "klyric", "bridge.sock")
+    : null;
+}
+
 async function loadConfigFile(path: string): Promise<BridgeConfigFile> {
   try {
     await access(path);
@@ -133,6 +144,7 @@ export async function resolveBridgeConfig(
     configPath,
     configDirectory,
     tokenPath: join(configDirectory, "publisher-token"),
+    socketPath: socketPathFor(environment),
     maxClients: DEFAULT_MAX_CLIENTS,
     playingStateTtlMs: DEFAULT_PLAYING_STATE_TTL_MS,
     pausedStateTtlMs: DEFAULT_PAUSED_STATE_TTL_MS,

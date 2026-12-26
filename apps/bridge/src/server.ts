@@ -1,12 +1,15 @@
 import {
+  type KLyricState,
   MAX_PROTOCOL_PAYLOAD_BYTES,
   PROTOCOL_VERSION,
   ProtocolValidationError,
   parseKLyricState,
+  type StateClearReason,
 } from "@klyric/protocol";
 import { PublisherTokenStore } from "./auth/PublisherToken";
 import type { BridgeConfig } from "./config";
 import type { Logger } from "./logging/logger";
+import { LocalFeed } from "./socket/LocalFeed";
 import { StateStore } from "./state/StateStore";
 import { ClientRegistry, type SocketData } from "./websocket/ClientRegistry";
 
@@ -137,8 +140,28 @@ export async function startBridge(
     options.logger,
     () => stateStore.current(),
   );
+  const feed =
+    options.config.socketPath === null
+      ? null
+      : new LocalFeed({
+          path: options.config.socketPath,
+          maxClients: options.config.maxClients,
+          bridgeVersion: options.bridgeVersion,
+          logger: options.logger,
+          getCurrentState: () => stateStore.current(),
+        });
   const startedAt = now();
   const bucket: TokenBucket = { tokens: RATE_LIMIT_BURST, updatedAt: now() };
+
+  function broadcastState(state: KLyricState): void {
+    registry.broadcastState(state);
+    feed?.broadcastState(state);
+  }
+
+  function broadcastCleared(reason: StateClearReason): void {
+    registry.broadcastCleared(reason);
+    feed?.broadcastCleared(reason);
+  }
 
   function consumePublicationToken(): boolean {
     const current = now();
@@ -192,7 +215,7 @@ export async function startBridge(
           "The bridge could not store the state.",
         );
       }
-      registry.broadcastState(result.state);
+      broadcastState(result.state);
       options.logger.info("publication.accepted", { sequence: state.sequence });
       return empty(202);
     } catch (cause) {
@@ -224,8 +247,8 @@ export async function startBridge(
       options.logger.warn("clear.unauthorized");
       return error(401, "unauthorized", "A valid publisher token is required.");
     }
-    const result = stateStore.clear("manual");
-    if (result.kind === "cleared") registry.broadcastCleared(result.reason);
+    const result = stateStore.clear("publisher-disconnected");
+    if (result.kind === "cleared") broadcastCleared(result.reason);
     return empty(204);
   }
 
@@ -274,7 +297,7 @@ export async function startBridge(
             protocolVersion: PROTOCOL_VERSION,
             publisherSeen: stateStore.publisherSeen(),
             stateAvailable: stateStore.current() !== null,
-            clients: registry.count(),
+            clients: registry.count() + (feed?.count() ?? 0),
             uptimeSeconds: Math.floor((now() - startedAt) / 1_000),
           }),
         );
@@ -287,14 +310,15 @@ export async function startBridge(
       close: (socket) => registry.close(socket),
     },
   });
+  // The port is taken by now, so a second bridge cannot get this far.
+  await feed?.start();
   const expiryTimer = setInterval(() => {
     const result = stateStore.expire(
       now(),
       options.config.playingStateTtlMs,
       options.config.pausedStateTtlMs,
     );
-    if (result.kind === "stale") registry.broadcastState(result.state);
-    if (result.kind === "cleared") registry.broadcastCleared(result.reason);
+    if (result.kind === "cleared") broadcastCleared(result.reason);
   }, 1_000);
 
   const port = server.port ?? options.config.port;
@@ -305,8 +329,9 @@ export async function startBridge(
     stop: () => {
       clearInterval(expiryTimer);
       const result = stateStore.clear("publisher-disconnected");
-      if (result.kind === "cleared") registry.broadcastCleared(result.reason);
+      if (result.kind === "cleared") broadcastCleared(result.reason);
       registry.shutdown();
+      feed?.stop();
       server.stop(true);
       options.logger.info("bridge.stopped");
     },

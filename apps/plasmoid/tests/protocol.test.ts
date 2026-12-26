@@ -278,6 +278,24 @@ test("the QML formatting helper distinguishes lyrics from fallback states", () =
       true,
     ),
   ).toEqual({ text: "…", isLyric: false });
+  const withoutLyrics = {
+    ...validStateFixture,
+    currentLine: null,
+    lyricsKind: "unavailable",
+    sourceKind: "none",
+    hasLyrics: false,
+    trackHasLyrics: undefined,
+    lyricsPanelOpen: undefined,
+  };
+  const status = (stale: boolean) =>
+    formatting.displayResult(
+      { ...withoutLyrics, stale },
+      configuration,
+      "connected",
+      true,
+    ).text;
+  expect(status(true)).toBe("…");
+  expect(status(false)).toBe("Lyrics unavailable");
 });
 
 test("the QML formatting helper hides stale lines and long intros", () => {
@@ -360,6 +378,10 @@ test("the Plasma runtime wires settings and translations through supported conte
     "utf8",
   );
 
+  // A bridge that returns without a song sends nothing after its hello.
+  expect(mainQml).toMatch(
+    /message\.type === "hello"\) \{[^}]*updateDisplayText\(\)/u,
+  );
   expect(mainQml).toContain(
     "readonly property var configuration: Plasmoid.configuration",
   );

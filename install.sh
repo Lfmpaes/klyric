@@ -14,9 +14,19 @@ if [ "$(uname -m)" != "x86_64" ]; then
   exit 1
 fi
 
-for command in bun curl sha256sum tar unzip kpackagetool6 systemctl; do
+# Omarchy draws its bar with omarchy-shell; any other desktop must be Plasma.
+widget_command=kpackagetool6
+case "${XDG_CURRENT_DESKTOP:-}" in
+  *KDE*) ;;
+  *) ! command -v omarchy-shell >/dev/null 2>&1 || widget_command=omarchy-shell ;;
+esac
+
+for command in bun curl sha256sum tar unzip "$widget_command" systemctl; do
   if ! command -v "$command" >/dev/null 2>&1; then
     printf 'Missing required command: %s\n' "$command" >&2
+    if [ "$command" = bun ] && command -v mise >/dev/null 2>&1; then
+      printf '%s\n' "Install it with: mise use -g bun" >&2
+    fi
     exit 1
   fi
 done

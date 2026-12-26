@@ -12,7 +12,7 @@
     },
     "apps/bridge": {
       "name": "@klyric/bridge",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "bin": {
         "klyric-bridge": "./src/index.ts",
       },
@@ -22,22 +22,26 @@
     },
     "apps/cider-plugin": {
       "name": "@klyric/cider-plugin",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "dependencies": {
         "@klyric/protocol": "workspace:*",
       },
     },
+    "apps/omarchy": {
+      "name": "@klyric/omarchy",
+      "version": "0.3.0",
+    },
     "apps/plasmoid": {
       "name": "@klyric/plasmoid",
-      "version": "0.2.0",
+      "version": "0.3.0",
     },
     "packages/protocol": {
       "name": "@klyric/protocol",
-      "version": "0.2.0",
+      "version": "0.3.0",
     },
     "packages/test-utils": {
       "name": "@klyric/test-utils",
-      "version": "0.2.0",
+      "version": "0.3.0",
     },
   },
   "packages": {
@@ -62,6 +66,8 @@
     "@klyric/bridge": ["@klyric/bridge@workspace:apps/bridge"],
 
     "@klyric/cider-plugin": ["@klyric/cider-plugin@workspace:apps/cider-plugin"],
+
+    "@klyric/omarchy": ["@klyric/omarchy@workspace:apps/omarchy"],
 
     "@klyric/plasmoid": ["@klyric/plasmoid@workspace:apps/plasmoid"],
 

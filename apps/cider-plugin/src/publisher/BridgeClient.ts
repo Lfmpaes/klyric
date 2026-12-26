@@ -48,7 +48,11 @@ export class BridgeClient {
   }
 
   public async clear(): Promise<void> {
-    const response = await this.request("/v1/state", { method: "DELETE" });
+    // The request must outlive the page when Cider closes.
+    const response = await this.request("/v1/state", {
+      method: "DELETE",
+      keepalive: true,
+    });
     if (response.status === 204) return;
     throw await responseError(response);
   }

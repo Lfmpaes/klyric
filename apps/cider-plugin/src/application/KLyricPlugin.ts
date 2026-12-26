@@ -160,6 +160,12 @@ export class KLyricPlugin {
     });
     cleanup.add(machine.subscribe(() => scheduleHeartbeat()));
 
+    // Without this, the last song stays until the bridge misses the heartbeats.
+    const view = documentRoot.defaultView;
+    const leave = () => void queue.stop(true);
+    view?.addEventListener("pagehide", leave);
+    cleanup.add(() => view?.removeEventListener("pagehide", leave));
+
     machine.start();
     machine.setEnabled(settings.enabled);
     void this.connect(machine, publisher);

@@ -25,6 +25,7 @@ check_installed() {
   systemctl --user is-active --quiet klyric-bridge.service || fail "the bridge is not running"
   systemctl --user is-enabled --quiet klyric-bridge.service || fail "the bridge is not enabled"
   curl -fsS http://127.0.0.1:37654/health >/dev/null || fail "the bridge does not answer"
+  [ -S "$XDG_RUNTIME_DIR/klyric/bridge.sock" ] || fail "the bridge does not serve its local socket"
   kpackagetool6 --type Plasma/Applet --list 2>/dev/null | grep -q dev.luizpaes.klyric || fail "Plasma does not list the widget"
   [ -f "$HOME/.config/cider/plugins/dev.luizpaes.klyric/plugin.js" ] || fail "the Cider plugin is missing"
   "$klyric" version >/dev/null || fail "the klyric command does not run"

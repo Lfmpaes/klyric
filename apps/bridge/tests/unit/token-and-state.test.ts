@@ -38,7 +38,7 @@ describe("publisher token storage", () => {
 });
 
 describe("memory-only state store", () => {
-  test("suppresses display duplicates, enforces sequence order, and expires playing state", () => {
+  test("suppresses display duplicates, enforces sequence order, and forgets a song when its publisher goes silent", () => {
     const store = new StateStore();
     const first = { ...validStateFixture, sequence: 1 };
     expect(store.publish(first, 100).kind).toBe("accepted");
@@ -51,11 +51,16 @@ describe("memory-only state store", () => {
     expect(() => store.publish(heartbeat, 300)).toThrow(
       "sequence must increase",
     );
-    expect(store.expire(15_199, 15_000, 86_400_000).kind).toBe("unchanged");
-    expect(store.expire(15_200, 15_000, 86_400_000)).toMatchObject({
-      kind: "stale",
-      state: { stale: true },
-    });
+    const cleared = { kind: "cleared", reason: "publisher-disconnected" };
+    expect(store.expire(15_199, 15_000, 90_000).kind).toBe("unchanged");
+    expect(store.expire(15_200, 15_000, 90_000)).toMatchObject(cleared);
+    expect(store.current()).toBeNull();
+
+    // The same song shows again when the publisher returns.
+    const paused = { ...heartbeat, playbackStatus: "paused" as const };
+    expect(store.publish(paused, 20_000).kind).toBe("accepted");
+    expect(store.expire(109_999, 15_000, 90_000).kind).toBe("unchanged");
+    expect(store.expire(110_000, 15_000, 90_000)).toMatchObject(cleared);
   });
 
   test("removes lines from stopped states and clears only from memory", () => {

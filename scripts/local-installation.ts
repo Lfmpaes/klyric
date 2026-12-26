@@ -2,7 +2,11 @@ import { access, chmod, cp, mkdir, rename, rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { copyFile, run } from "./release-utils";
-import { assertSupportedEnvironment } from "./verify-environment";
+import {
+  assertSupportedEnvironment,
+  hasCommand,
+  isOmarchySession,
+} from "./verify-environment";
 
 const PLASMOID_ID = "dev.luizpaes.klyric";
 const RELEASE_VERSION = (
@@ -18,6 +22,7 @@ export interface LocalPaths {
   readonly configHome: string;
   readonly dataHome: string;
   readonly managedRoot: string;
+  readonly omarchyPlugin: string;
   readonly plasmoid: string;
   readonly service: string;
 }
@@ -44,6 +49,8 @@ export function localPaths(environment = process.env): LocalPaths {
     configHome,
     dataHome,
     managedRoot,
+    // Omarchy reads this path whatever XDG_CONFIG_HOME says.
+    omarchyPlugin: join(home, ".config", "omarchy", "plugins", PLASMOID_ID),
     plasmoid: join(dataHome, "plasma", "plasmoids", PLASMOID_ID),
     service: join(configHome, "systemd", "user", "klyric-bridge.service"),
   };
@@ -100,6 +107,21 @@ async function replaceExecutable(
   }
 }
 
+async function replaceWithArchive(
+  archive: string,
+  destination: string,
+): Promise<void> {
+  await rm(destination, { force: true, recursive: true });
+  await mkdir(destination, { recursive: true });
+  await run(["unzip", "-q", "-o", archive, "-d", destination]);
+}
+
+/** A shell that is not running reads the plugin when it starts. */
+async function reloadOmarchyPlugins(): Promise<void> {
+  if (hasCommand("omarchy-shell"))
+    await run(["omarchy-shell", "-q", "shell", "reloadPlugins"]);
+}
+
 /** An older installed CLI can install a newer release, so ask the target. */
 export async function releaseVersion(source: string): Promise<string> {
   const manifest = Bun.file(join(source, "package.json"));
@@ -125,6 +147,7 @@ export async function installLocal(options: InstallOptions): Promise<void> {
     "scripts/release-utils.ts",
     "scripts/verify-environment.ts",
     `klyric-cider-plugin-${version}.zip`,
+    `klyric-omarchy-${version}.zip`,
     `klyric-plasmoid-${version}.plasmoid`,
   ];
   for (const filename of required) {
@@ -154,6 +177,7 @@ export async function installLocal(options: InstallOptions): Promise<void> {
         join(backupRoot, index === 0 ? "cider-plugin" : "cider-3-plugin"),
       ),
     ),
+    backup(paths.omarchyPlugin, join(backupRoot, "omarchy-plugin")),
     backup(paths.plasmoid, join(backupRoot, "plasmoid")),
   ]);
 
@@ -188,31 +212,35 @@ export async function installLocal(options: InstallOptions): Promise<void> {
   for (const [index, ciderPlugin] of paths.ciderPlugins.entries()) {
     // Only refresh an older Cider profile that already has the plugin.
     if (index > 0 && !(await exists(ciderPlugin))) continue;
-    await rm(ciderPlugin, { force: true, recursive: true });
-    await mkdir(ciderPlugin, { recursive: true });
-    await run(
-      [
-        "unzip",
-        "-q",
-        "-o",
-        join(options.source, `klyric-cider-plugin-${version}.zip`),
-        "-d",
-        ciderPlugin,
-      ],
-      { cwd: options.source },
+    await replaceWithArchive(
+      join(options.source, `klyric-cider-plugin-${version}.zip`),
+      ciderPlugin,
     );
   }
+  // The current desktop gets its widget. The other one, on a computer with
+  // both, is only refreshed so that it keeps matching the bridge.
+  const omarchy = isOmarchySession();
   // kpackagetool6 refuses to upgrade a widget that is not installed yet.
   const widgetInstalled = await exists(join(paths.plasmoid, "metadata.json"));
-  if (!widgetInstalled)
-    await rm(paths.plasmoid, { force: true, recursive: true });
-  await run([
-    "kpackagetool6",
-    "--type",
-    "Plasma/Applet",
-    widgetInstalled ? "--upgrade" : "--install",
-    join(options.source, `klyric-plasmoid-${version}.plasmoid`),
-  ]);
+  if (!omarchy || (widgetInstalled && hasCommand("kpackagetool6"))) {
+    if (!widgetInstalled)
+      await rm(paths.plasmoid, { force: true, recursive: true });
+    await run([
+      "kpackagetool6",
+      "--type",
+      "Plasma/Applet",
+      widgetInstalled ? "--upgrade" : "--install",
+      join(options.source, `klyric-plasmoid-${version}.plasmoid`),
+    ]);
+  }
+  const omarchyPluginInstalled = await exists(paths.omarchyPlugin);
+  if (omarchy || omarchyPluginInstalled) {
+    await replaceWithArchive(
+      join(options.source, `klyric-omarchy-${version}.zip`),
+      paths.omarchyPlugin,
+    );
+    await reloadOmarchyPlugins();
+  }
   // The sandboxed unit cannot start until its writable config folder exists,
   // and creating the token creates that folder.
   const tokenCreation = Bun.spawn([paths.bridge, "token", "show"], {
@@ -230,8 +258,17 @@ export async function installLocal(options: InstallOptions): Promise<void> {
     await verifyBridgeHealth();
   }
   console.info(
-    "KLyric is installed. Restart Cider, enable KLyric in its plugin settings, and paste the token from `klyric-bridge token show` when asked. Then add the widget from the Plasma panel menu.",
+    `KLyric is installed. Restart Cider, enable KLyric in its plugin settings, and paste the token from \`klyric-bridge token show\` when asked. ${
+      omarchy
+        ? `Then add the widget to the bar with \`omarchy plugin enable ${PLASMOID_ID}\`.`
+        : "Then add the widget from the Plasma panel menu."
+    }`,
   );
+  // Reloading plugins keeps the QML that the shell has already compiled.
+  if (omarchyPluginInstalled)
+    console.info(
+      "The Omarchy bar still runs the previous widget. Run `omarchy restart shell` to load the new one.",
+    );
 }
 
 export async function verifyBridgeHealth(
@@ -271,6 +308,17 @@ export async function uninstallLocal(purge: boolean): Promise<void> {
       "--remove",
       PLASMOID_ID,
     ]);
+  if (await exists(paths.omarchyPlugin)) {
+    // Takes the widget off the bar, which needs a running shell.
+    if (hasCommand("omarchy-plugin-disable"))
+      await run(["omarchy-plugin-disable", PLASMOID_ID]).catch(() =>
+        console.warn(
+          "Could not take KLyric off the Omarchy bar. Its entry in ~/.config/omarchy/shell.json can be removed.",
+        ),
+      );
+    await rm(paths.omarchyPlugin, { force: true, recursive: true });
+    await reloadOmarchyPlugins();
+  }
   await rm(paths.bridge, { force: true });
   for (const ciderPlugin of paths.ciderPlugins)
     await rm(ciderPlugin, { force: true, recursive: true });
