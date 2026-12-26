@@ -3,18 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>KLyric: Apple Music lyrics in your KDE Plasma panel</title>
+    <title>KLyric: Apple Music lyrics for KDE Plasma and Omarchy</title>
     <meta
       name="description"
-      content="KLyric shows the current line of the song playing in Cider, right in your KDE Plasma 6 panel. Free, open source, and local to your computer."
+      content="Live Apple Music lyrics from Cider, on KDE Plasma and Omarchy. Free and open source."
     />
     <meta name="theme-color" content="#1d1a45" />
     <link rel="canonical" href="https://klyric.luizpaes.dev/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="KLyric: Apple Music lyrics in your KDE Plasma panel" />
+    <meta property="og:title" content="KLyric: Apple Music lyrics for KDE Plasma and Omarchy" />
     <meta
       property="og:description"
-      content="The current line of the song playing in Cider, right in your KDE Plasma 6 panel."
+      content="Live Apple Music lyrics from Cider, on KDE Plasma and Omarchy."
     />
     <meta property="og:url" content="https://klyric.luizpaes.dev/" />
     <meta property="og:image" content="https://klyric.luizpaes.dev/assets/images/social-card.jpg" />
@@ -47,11 +47,10 @@
     <main id="main">
       <section class="hero" aria-labelledby="hero-heading">
         <div class="hero-text">
-          <h1 id="hero-heading">Synchronized lyrics, right in your Plasma panel</h1>
+          <h1 id="hero-heading">Synchronized lyrics, right in your desktop bar</h1>
           <div>
             <p>
-              KLyric shows the current line of the song playing in Cider, the Apple Music client. Keep working, and
-              glance down to sing along.
+              Live Apple Music lyrics from Cider, on KDE Plasma and Omarchy.
             </p>
             <div class="actions">
               <a class="button button-primary" href="#install">Install KLyric</a>
@@ -78,8 +77,8 @@
 
       <section class="songs" aria-labelledby="songs-heading">
         <div class="section-heading">
-          <h2 id="songs-heading">One line in the panel, five when you click</h2>
-          <p>The popup adds the song, its progress, and the lines around the current one, tinted by the album cover.</p>
+          <h2 id="songs-heading">One line in the bar, five when you click</h2>
+          <p>Click for the song, its progress, and the lines around the current one.</p>
         </div>
         <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: the row scrolls sideways on narrow screens. -->
         <section class="song-row" aria-label="KLyric with three songs" tabindex="0">
@@ -138,53 +137,112 @@
         <dl class="details">
           <div>
             <dt>Long lines scroll</dt>
-            <dd>A line that does not fit moves from start to end before the next one begins.</dd>
+            <dd>You see the whole line before the next one begins.</dd>
           </div>
           <div>
-            <dt>Fits your panel</dt>
-            <dd>It follows your Plasma theme, in horizontal and vertical panels, with right-to-left support.</dd>
+            <dt>Fits your desktop</dt>
+            <dd>It follows your theme, on horizontal and vertical bars.</dd>
           </div>
           <div>
             <dt>Cider stays out of the way</dt>
-            <dd>On Cider 4, lyrics keep updating with the Lyrics view closed or the window minimized.</dd>
+            <dd>Lyrics keep updating while Cider is minimized.</dd>
           </div>
         </dl>
       </section>
 
+      <section class="omarchy" id="omarchy" aria-labelledby="omarchy-heading">
+        <div class="section-heading">
+          <h2 id="omarchy-heading">It takes on your theme</h2>
+          <p>
+            Change your Omarchy theme, and KLyric changes with it.
+          </p>
+        </div>
+        <picture>
+          <source
+            media="(max-width: 700px)"
+            srcset="./assets/images/omarchy-popup-narrow.webp"
+            width="430"
+            height="330"
+          />
+          <source
+            media="(min-width: 1600px)"
+            srcset="./assets/images/omarchy-popup-wide.webp"
+            width="1920"
+            height="660"
+          />
+          <img
+            src="./assets/images/omarchy-popup.webp"
+            width="1280"
+            height="440"
+            loading="lazy"
+            alt="An Omarchy desktop in the Ethereal theme playing Love To Be Loved by The Warning and Carín León. The bar at the top shows the current lyric line, and the KLyric popup is open below it."
+          />
+        </picture>
+        <div class="themes">
+          <figure>
+            <figcaption>Catppuccin Latte</figcaption>
+            <picture>
+              <source media="(max-width: 700px)" srcset="./assets/images/omarchy-bar-catppuccin-latte-narrow.webp" width="480" height="40" />
+              <source media="(min-width: 1600px)" srcset="./assets/images/omarchy-bar-catppuccin-latte-wide.webp" width="1920" height="40" />
+              <img
+                src="./assets/images/omarchy-bar-catppuccin-latte.webp"
+                width="1280"
+                height="40"
+                loading="lazy"
+                alt="The same Omarchy bar and lyric line in the Catppuccin Latte theme"
+              />
+            </picture>
+          </figure>
+          <figure>
+            <figcaption>Gruvbox</figcaption>
+            <picture>
+              <source media="(max-width: 700px)" srcset="./assets/images/omarchy-bar-gruvbox-narrow.webp" width="480" height="40" />
+              <source media="(min-width: 1600px)" srcset="./assets/images/omarchy-bar-gruvbox-wide.webp" width="1920" height="40" />
+              <img
+                src="./assets/images/omarchy-bar-gruvbox.webp"
+                width="1280"
+                height="40"
+                loading="lazy"
+                alt="The same Omarchy bar and lyric line in the Gruvbox theme"
+              />
+            </picture>
+          </figure>
+        </div>
+      </section>
+
       <section class="local" aria-labelledby="local-heading">
         <div class="section-heading">
-          <h2 id="local-heading">KLyric works inside your computer</h2>
-          <p>It has no account and no server of its own. Lyrics stay in memory and are never saved to disk.</p>
+          <h2 id="local-heading">Everything runs on your computer</h2>
+          <p>No account, no KLyric server, and no lyrics saved to disk.</p>
         </div>
         <ol class="flow">
           <li>
             <strong>Cider plugin</strong>
-            <span>Reads the timed lyrics of the song you are playing.</span>
+            <span>Reads the lyrics of the current song.</span>
           </li>
           <li>
             <strong>Local bridge</strong>
-            <span>Accepts connections only from your computer, and updates only with your private token.</span>
+            <span>Passes them along, protected by your private token.</span>
           </li>
           <li>
-            <strong>Plasma widget</strong>
-            <span>Shows the current line in your panel.</span>
+            <strong>Desktop widget</strong>
+            <span>Shows the current line on KDE Plasma and Omarchy.</span>
           </li>
         </ol>
         <p class="flow-note">
-          The widget’s only outside requests are for album covers, from Apple’s image servers. You can turn covers off in
-          its settings.
+          Album covers load from Apple’s servers. You can turn them off.
         </p>
       </section>
 
       <section class="install" id="install" aria-labelledby="install-heading">
         <div class="install-intro">
           <h2 id="install-heading">Install KLyric</h2>
-          <p>The same command installs KLyric or upgrades an older version. It changes only your user account.</p>
+          <p>One command to install or upgrade, on KDE Plasma and Omarchy.</p>
           <h3>You need</h3>
           <ul>
-            <li>Linux (x86_64) with KDE Plasma 6</li>
+            <li>Linux (x86_64) with KDE Plasma 6 or Omarchy 4</li>
             <li>Cider 4 and an Apple Music subscription</li>
-            <li><a href="https://bun.sh">Bun</a> 1.3.14 or newer</li>
+            <li><a href="https://bun.sh">Bun</a> 1.3.14 or newer (on Omarchy, run <code>mise use -g bun</code>)</li>
           </ul>
           <p class="install-links">
             <a href="https://github.com/Lfmpaes/klyric/blob/main/docs/installation.md">Full installation guide</a>
@@ -205,7 +263,7 @@
           </li>
           <li>
             <h3>Connect Cider</h3>
-            <p>Print your private token, then paste it when KLyric asks for it in Cider.</p>
+            <p>Print your token, then paste it when Cider asks.</p>
             <div class="command">
               <pre><code>~/.local/bin/klyric-bridge token show</code></pre>
               <button type="button" hidden>Copy</button>
@@ -213,7 +271,12 @@
           </li>
           <li>
             <h3>Add the widget</h3>
-            <p>Enter your panel’s edit mode, add <b>KLyric</b>, and play a song with synchronized lyrics.</p>
+            <p><b>On Plasma:</b> add <b>KLyric</b> in panel edit mode.</p>
+            <p><b>On Omarchy:</b> run this command.</p>
+            <div class="command">
+              <pre><code>omarchy plugin enable dev.luizpaes.klyric</code></pre>
+              <button type="button" hidden>Copy</button>
+            </div>
           </li>
         </ol>
       </section>
@@ -225,7 +288,7 @@
         <a href="https://github.com/Lfmpaes/klyric/blob/main/LICENSE">MIT License</a>. Built by
         <a href="https://luizpaes.dev">Luiz Paes</a>.
       </p>
-      <p>KLyric is an independent project, not affiliated with Apple, Cider, or KDE.</p>
+      <p>KLyric is an independent project, not affiliated with Apple, Cider, KDE, or Omarchy.</p>
     </footer>
 
     <script src="./copy.js" defer></script>
